@@ -1,0 +1,72 @@
+@use '../../common/variables';
+
+.viewSwitcher {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+}
+
+.segment {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid variables.$borderColor;
+  border-radius: 7px;
+  background: variables.$surface;
+
+  // On a narrow panel the styles stay one Cmd/Ctrl+K away, and the gear keeps
+  // its place on screen (see Narrow panels in CLAUDE.md).
+  @include variables.narrowLayout {
+    display: none;
+  }
+}
+
+%control {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: variables.$mutedColor;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+
+  &:hover {
+    color: variables.$highLightedColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+    outline-offset: 1px;
+  }
+}
+
+.option {
+  @extend %control;
+
+  &.isActive {
+    background: variables.$surfaceRaised;
+    box-shadow: var(--jr-shadow-button);
+    color: variables.$accentText;
+  }
+}
+
+.command {
+  @extend %control;
+
+  width: 22px;
+  height: 22px;
+}
+
+// Doubled to beat Icon's own size in another stylesheet.
+.icon.icon {
+  width: 14px;
+  height: 14px;
+}

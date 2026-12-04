@@ -42,9 +42,50 @@ window.process = { env: {} };
   });
 
   // Settings live in memory for the visit, seeded so the demo shows everything.
+  // `?view=` picks the list style; the Inspector offer is answered up front so
+  // the hero does not open on a banner.
   const storage = {
     settings_includeWebsocketLogs: true,
-    settings_serverGroupState: 'expanded'
+    settings_serverGroupState: 'expanded',
+    settings_listView: params.get('view') || 'table',
+    settings_inspectorOfferDone: !params.has('offer'),
+    // `?rules` seeds the Response Interceptor with a few example rules.
+    ...(params.has('rules') && {
+      interceptor_enabled: true,
+      interceptor_rules: [
+        {
+          id: 'r1',
+          isEnabled: true,
+          method: 'getProfile',
+          url: '',
+          responseType: 'result',
+          body: '{\n  "name": "Ada Lovelace",\n  "plan": "free"\n}',
+          status: 200,
+          delay: 0
+        },
+        {
+          id: 'r2',
+          isEnabled: true,
+          method: 'eth_*',
+          url: 'api.example.com',
+          responseType: 'error',
+          body: '{\n  "code": -32005,\n  "message": "Rate limited"\n}',
+          status: 429,
+          delay: 1000
+        },
+        {
+          id: 'r3',
+          isEnabled: false,
+          method: 'listOrders',
+          url: '',
+          responseType: 'result',
+          body: '{ "orders": [] }',
+          status: 200,
+          delay: 3000
+        },
+        { id: 'r4', isEnabled: true, method: '', url: '', responseType: 'result', body: '{', status: 200, delay: 0 }
+      ]
+    })
   };
 
   const base = Date.now();

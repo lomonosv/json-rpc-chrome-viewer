@@ -1,0 +1,254 @@
+@use '../../common/variables';
+
+// Shared by the Inspector, Conversation and Timeline styles.
+
+@include variables.phaseTones;
+
+.inlineDetail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 1px solid variables.$borderColor;
+  background: variables.$background;
+}
+
+.inlineDetailHandle {
+  z-index: 3;
+
+  &::after {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    left: 0;
+    height: 2px;
+    content: '';
+  }
+
+  &:hover::after {
+    background: variables.$accent;
+  }
+}
+
+.actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.actionIcon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+
+  &:hover {
+    background: variables.$hoverBackground;
+  }
+}
+
+.actionButton {
+  @include variables.secondaryButton;
+
+  height: 26px;
+  padding: 0 10px;
+}
+
+.actionButtonPrimary {
+  @include variables.primaryButton;
+
+  height: 26px;
+  padding: 0 10px;
+}
+
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-family: variables.$fontMono;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+
+  &.isServer {
+    background: variables.$accent;
+    color: #fff;
+  }
+
+  &.isMock {
+    background: variables.$mockBadge;
+    color: variables.$mockBadgeText;
+  }
+
+  &.isWebsocket {
+    background: variables.$successSoft;
+    color: variables.$success;
+  }
+}
+
+.statusPill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentcolor 22%, transparent);
+
+  &.success {
+    background: variables.$successSoft;
+    color: variables.$success;
+  }
+
+  &.redirect {
+    background: variables.$accentSoft;
+    color: variables.$accentText;
+  }
+
+  &.clientError {
+    background: variables.$amberSoft;
+    color: variables.$slowCall;
+  }
+
+  &.serverError {
+    background: variables.$errorSoft;
+    color: variables.$error;
+  }
+
+  &.isPending {
+    background: variables.$accentSoft;
+    color: variables.$accentText;
+  }
+}
+
+.ribbon {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ribbonBar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.ribbonSegment {
+  flex: 1 1 0;
+  min-width: 2px;
+}
+
+.ribbonLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  color: variables.$dimColor;
+  font-size: 11px;
+}
+
+.ribbonLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ribbonSwatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.ribbonValue,
+.ribbonTotal {
+  color: variables.$highLightedColor;
+  font-family: variables.$fontMono;
+}
+
+.ribbonTotal {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.ribbonFallback {
+  margin: 0;
+  color: variables.$dimColor;
+  font-size: 11px;
+}
+
+.groupHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: variables.$serverBand;
+  color: variables.$accentText;
+  font-family: variables.$fontMono;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: variables.$serverBandHover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+    outline-offset: 1px;
+  }
+}
+
+// A border triangle that rotates, as in the table's group row.
+.chevron {
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 10px;
+  transition: transform 0.15s variables.$easeOut;
+
+  &::before {
+    width: 0;
+    height: 0;
+    border-top: 3.5px solid transparent;
+    border-bottom: 3.5px solid transparent;
+    border-left: 5px solid currentcolor;
+    content: '';
+  }
+
+  &.isOpen {
+    transform: rotate(90deg);
+  }
+}
+
+.groupTag {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+
+.groupLabel {
+  overflow: hidden;
+  color: variables.$highLightedColor;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groupCount {
+  flex: none;
+  color: variables.$dimColor;
+}

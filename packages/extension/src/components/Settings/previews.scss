@@ -1,0 +1,214 @@
+@use '../common/variables';
+
+%fill {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.line {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--jr-text-muted) 35%, transparent);
+}
+
+.table {
+  @extend %fill;
+
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 4px 6px;
+
+  .line {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--jr-text-muted) 45%, transparent) 55%,
+      transparent 55% 60%,
+      var(--jr-accent) 60% 75%,
+      transparent 75%
+    );
+  }
+}
+
+.inspector {
+  @extend %fill;
+
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 6px;
+
+  .line {
+    width: 70%;
+  }
+}
+
+.card {
+  flex: 1 1 auto;
+  border: 1px solid var(--jr-accent);
+  border-radius: 3px;
+  background: var(--jr-accent-soft);
+}
+
+.conversation {
+  @extend %fill;
+
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 4px 6px;
+}
+
+.bubbleLeft,
+.bubbleRight {
+  display: block;
+  width: 55%;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.bubbleLeft {
+  background: color-mix(in srgb, var(--jr-text-muted) 40%, transparent);
+}
+
+.bubbleRight {
+  align-self: flex-end;
+  background: var(--jr-accent);
+}
+
+.timeline {
+  @extend %fill;
+
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 4px 6px;
+
+  > span {
+    display: block;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--jr-accent);
+  }
+
+  > span:nth-child(3) {
+    background: var(--jr-red);
+  }
+}
+
+.row,
+.column,
+.drawer {
+  @extend %fill;
+
+  gap: 3px;
+  padding: 4px;
+}
+
+.column {
+  flex-direction: column;
+}
+
+.drawer {
+  position: relative;
+
+  .detail {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    width: 48%;
+    box-shadow: -2px 0 6px rgb(0 0 0 / 25%);
+  }
+}
+
+.pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--jr-text-muted) 10%, transparent);
+
+  .line {
+    height: 3px;
+  }
+
+  &.detail {
+    border: 1px solid var(--jr-accent);
+    background: var(--jr-accent-soft);
+  }
+}
+
+.auto {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: variables.$accentText;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+// The two themes drawn in their own colours on purpose: the tile shows what
+// each one looks like, whichever is active.
+.themeSplit {
+  @extend %fill;
+
+  > span {
+    flex: 1 1 0;
+  }
+}
+
+.themeLight,
+.themeDark {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 7px;
+}
+
+.themeLight {
+  background: #fff;
+
+  .themeLine {
+    background: #cdd5e3;
+  }
+
+  .themeLine:first-child {
+    background: #2563eb;
+  }
+}
+
+.themeDark {
+  background: #0f1117;
+
+  .themeLine {
+    background: #2b3142;
+  }
+
+  .themeLine:first-child {
+    background: #4f8cff;
+  }
+}
+
+.themeLine {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+
+  &:nth-child(2) {
+    width: 80%;
+  }
+
+  &:nth-child(3) {
+    width: 60%;
+  }
+}

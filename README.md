@@ -23,6 +23,8 @@ Every JSON-RPC call to a given endpoint hits the same URL with the same method (
 
 **Inspect**
 
+- **Four list styles**, switched from the toolbar or the command palette and remembered: **Table** (columns and waterfall), **Inspector** (a dense list where the selected call opens in place with its timing), **Conversation** (each call as a request and its reply) and **Timeline** (one lane per method on a zoomable time axis)
+- **Command palette** (`⌘K` / `Ctrl+K`) - jump to any method, switch style, flip the include toggles, mock or copy the selected call
 - Side-by-side request and response panes with a collapsible JSON tree
 - **Collapsed nodes show a preview** of what they hold - `key: value, …` instead of an anonymous `...`
 - **Convert a response to TypeScript types** with one click

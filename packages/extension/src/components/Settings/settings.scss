@@ -1,14 +1,154 @@
 @use '../common/variables';
 
+// --- Page ------------------------------------------------------------------
+
 .settingsWrapper {
-  display: flex;
-  flex-direction: column;
-  background: variables.$background;
-  color: variables.$color;
   position: fixed;
   inset: 0;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse 70% 300px at 50% -80px, variables.$wash, transparent 70%), variables.$background;
+  color: variables.$color;
+
+  @include variables.motion {
+    animation: settings-in 0.18s variables.$easeOut;
+  }
 }
+
+@keyframes settings-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid variables.$borderColor;
+  background: variables.$glass;
+  box-shadow: variables.$barShadow;
+}
+
+.title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  color: variables.$highLightedColor;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.titleMark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--jr-accent), var(--jr-cyan));
+  box-shadow: 0 0 14px variables.$accentGlow;
+  fill: #fff;
+
+  i {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+$searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Zm3.6-1.4L14 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+
+.search {
+  position: relative;
+  display: flex;
+  flex: 0 1 340px;
+  align-items: center;
+  min-width: 0;
+  margin: 0 auto;
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 32px;
+    padding: 0 12px 0 32px;
+    border: 1px solid variables.$borderColor;
+    border-radius: 9px;
+    outline: none;
+    background: variables.$surface;
+    color: variables.$highLightedColor;
+    font-size: 12.5px;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+
+    &::placeholder {
+      color: variables.$dimColor;
+    }
+
+    &:focus {
+      border-color: variables.$accent;
+      box-shadow: 0 0 0 3px variables.$accentSoft;
+    }
+  }
+}
+
+.searchIcon {
+  position: absolute;
+  left: 11px;
+  width: 13px;
+  height: 13px;
+  background: variables.$dimColor;
+  mask: $searchGlyph center / contain no-repeat;
+  pointer-events: none;
+}
+
+.saved {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 52px;
+  color: variables.$success;
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.25s;
+
+  &::before {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentcolor;
+    content: '';
+  }
+
+  &.isVisible {
+    opacity: 1;
+  }
+
+  @include variables.narrowLayout {
+    display: none;
+  }
+}
+
+.closeButton.closeButton {
+  @include variables.iconButton;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// --- Sections rail ---------------------------------------------------------
 
 .settingsBody {
   display: flex;
@@ -24,12 +164,12 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 1px;
-  width: 164px;
-  padding: 12px 8px;
+  gap: 2px;
+  width: 210px;
+  padding: 14px 10px;
   overflow: auto;
   border-right: 1px solid variables.$borderColor;
-  background: variables.$surface;
+  background: color-mix(in srgb, var(--jr-surface) 70%, transparent);
 
   @include variables.narrowLayout {
     flex-direction: row;
@@ -43,25 +183,22 @@
 }
 
 .tabButton {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   box-sizing: border-box;
   width: 100%;
-  padding: 7px 10px;
-  border: none;
-  border-radius: variables.$radius;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
   background: transparent;
   color: variables.$mutedColor;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
   text-align: left;
-  white-space: nowrap;
   cursor: pointer;
   user-select: none;
-
-  @include variables.narrowLayout {
-    width: auto;
-    flex-shrink: 0;
-  }
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
 
   &:hover {
     background: variables.$hoverBackground;
@@ -69,52 +206,119 @@
   }
 
   &:focus-visible {
-    outline: 1px solid variables.$accent;
-    outline-offset: -1px;
+    outline: 2px solid variables.$accent;
+    outline-offset: -2px;
   }
-}
 
-.isActive {
-  background: variables.$accentSoft;
-  color: variables.$accentText;
+  &.isActive {
+    border-color: variables.$borderColor;
+    background: variables.$surfaceRaised;
+    box-shadow: variables.$cardShadow;
+    color: variables.$highLightedColor;
 
-  &:hover {
-    background: variables.$accentSoft;
-    color: variables.$accentText;
+    .tabTitle::before {
+      background: variables.$accent;
+    }
   }
-}
-
-.settingsContainer {
-  flex-grow: 1;
-  min-width: 0;
-  overflow: auto;
-  padding: 16px 20px 24px;
 
   @include variables.narrowLayout {
-    padding: 14px 12px 20px;
+    flex-shrink: 0;
+    width: auto;
+
+    .tabHint {
+      display: none;
+    }
   }
 }
 
-.settingsColumns {
-  max-width: 860px;
+.tabTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
 
-  // A width, not a count: a narrow DevTools dock collapses to one column
-  // instead of squeezing two unreadable ones.
-  columns: 280px 2;
-  column-gap: 24px;
+  &::before {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: variables.$borderStrongColor;
+    content: '';
+    transition: background-color 0.15s;
+  }
 }
 
-.card {
-  break-inside: avoid;
-
-  // Padding, not a bottom margin: a margin adjacent to a column break is
-  // trimmed, which would close the gap on whichever card lands at a column top.
-  padding: 0 0 20px;
+.tabHint {
+  padding-left: 14px;
+  color: variables.$dimColor;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
-.cardTitle {
-  margin: 0 0 8px;
-  padding: 0 2px;
+// --- Content ---------------------------------------------------------------
+
+.content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.contentInner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
+
+  @include variables.narrowLayout {
+    padding: 16px 12px 32px;
+  }
+}
+
+.pageHeading {
+  margin-bottom: 2px;
+}
+
+.pageTitle {
+  margin: 0;
+  color: variables.$highLightedColor;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.pageHint {
+  margin: 4px 0 0;
+  color: variables.$mutedColor;
+  font-size: 12.5px;
+}
+
+.resultsTitle {
+  margin: 6px 0 -6px;
+  color: variables.$accentText;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.noResults {
+  margin: 40px 0;
+  color: variables.$dimColor;
+  text-align: center;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupTitle {
+  margin: 0;
+  padding-left: 4px;
   color: variables.$dimColor;
   font-size: 10.5px;
   font-weight: 600;
@@ -122,90 +326,331 @@
   text-transform: uppercase;
 }
 
-.cardBody {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
+.groupBody {
+  overflow: hidden;
   border: 1px solid variables.$borderColor;
-  border-radius: 10px;
+  border-radius: 12px;
   background: variables.$surfaceRaised;
   box-shadow: variables.$cardShadow;
+}
 
-  @include variables.narrowLayout {
-    padding: 10px 12px;
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+
+  & + & {
+    border-top: 1px solid variables.$borderColor;
   }
-}
 
-.cardDescription {
-  margin: 0 0 2px;
-  color: variables.$mutedColor;
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: normal;
-}
+  &.isBlock {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
 
-.checkboxRow {
-  align-self: flex-start;
-  max-width: 100%;
-  line-height: 16px;
-}
+    // The text's 260px basis is a width beside a control; in a column it
+    // would become a height.
+    .rowText {
+      flex: none;
+    }
+  }
 
-.dependentRows {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  // A setting that depends on the one above it.
+  &.isNested {
+    padding-left: 36px;
+    background: color-mix(in srgb, var(--jr-surface) 45%, transparent);
+  }
 
-  // Aligns with the label text of the checkbox these depend on.
-  padding-left: 20px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.fieldLabel {
-  color: variables.$mutedColor;
-  font-size: 11px;
-  line-height: 1;
-}
-
-.fieldControl {
-  width: 100%;
-}
-
-.fieldHint {
-  color: variables.$dimColor;
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: normal;
-
-  a {
-    color: variables.$accent;
-    text-decoration: underline;
-    cursor: pointer;
-
-    &:hover {
-      text-decoration: none;
+  // Only side-by-side rows wrap; wrapping a column row stretched its tiles.
+  &:not(.isBlock) {
+    @include variables.narrowLayout {
+      flex-wrap: wrap;
     }
   }
 }
 
-.hint {
-  margin: 0;
-  color: variables.$mutedColor;
-  font-size: 11px;
-  line-height: 1.5;
-  white-space: normal;
+.previewRow {
+  padding: 14px 16px;
+  border-bottom: 1px solid variables.$borderColor;
+  background: variables.$surface;
+
+  &:last-child {
+    border-bottom: 0;
+  }
 }
 
-.closeButton.closeButton {
-  @include variables.iconButton;
+.rowText {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 
-  position: absolute;
-  top: 1px;
-  right: 6px;
+.rowTitle {
+  color: variables.$highLightedColor;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.rowDescription {
+  margin: 0;
+  color: variables.$mutedColor;
+  font-size: 11.5px;
+  line-height: 1.45;
+
+  a {
+    color: variables.$accentText;
+  }
+}
+
+.rowControl {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  max-width: 100%;
+
+  .isBlock > & {
+    justify-content: flex-start;
+  }
+}
+
+.select {
+  min-width: 180px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.jsonPreview {
+  max-height: 180px;
+  padding: 8px 4px;
+  overflow: auto;
+  border: 1px solid variables.$borderColor;
+  border-radius: 10px;
+  background: variables.$background;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: variables.$mutedColor;
+  font-size: 12px;
+  line-height: 1.55;
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    color: variables.$highLightedColor;
+  }
+
+  code {
+    padding: 0 4px;
+    border-radius: 4px;
+    background: variables.$surface;
+    color: variables.$highLightedColor;
+    font-family: variables.$fontMono;
+  }
+}
+
+// --- Controls --------------------------------------------------------------
+
+.toggle {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+
+  input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &.isDisabled {
+    opacity: 0.45;
+
+    input {
+      cursor: not-allowed;
+    }
+  }
+}
+
+.toggleTrack {
+  position: relative;
+  width: 36px;
+  height: 21px;
+  border-radius: 999px;
+  background: variables.$borderStrongColor;
+  transition:
+    background-color 0.2s variables.$easeOut,
+    box-shadow 0.2s;
+
+  &::after {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+    content: '';
+    transition: transform 0.2s variables.$easeOut;
+  }
+}
+
+.toggle input:checked + .toggleTrack {
+  background: variables.$accent;
+  box-shadow: 0 0 12px -2px variables.$accentGlow;
+
+  &::after {
+    transform: translateX(15px);
+  }
+}
+
+.toggle input:focus-visible + .toggleTrack {
+  outline: 2px solid variables.$accent;
+  outline-offset: 2px;
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid variables.$borderColor;
+  border-radius: 9px;
+  background: variables.$surface;
+
+  &.isDisabled {
+    opacity: 0.5;
+  }
+}
+
+.segment {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: variables.$mutedColor;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  &:hover {
+    color: variables.$highLightedColor;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid variables.$accent;
+    outline-offset: 1px;
+  }
+
+  &.isChecked {
+    background: variables.$surfaceRaised;
+    box-shadow: var(--jr-shadow-button);
+    color: variables.$accentText;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  width: 100%;
+
+  &.isDisabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border: 1px solid variables.$borderColor;
+  border-radius: 10px;
+  background: variables.$background;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s variables.$easeOut;
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  &:hover {
+    border-color: variables.$borderStrongColor;
+
+    @include variables.motion {
+      transform: translateY(-1px);
+    }
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid variables.$accent;
+    outline-offset: 2px;
+  }
+
+  &.isChecked {
+    border-color: variables.$accent;
+    box-shadow:
+      0 0 0 1px variables.$accent,
+      0 6px 18px -8px variables.$accentGlow;
+
+    .tileLabel {
+      color: variables.$accentText;
+    }
+  }
+}
+
+.tilePreview {
+  display: block;
+  height: 46px;
+  overflow: hidden;
+  border: 1px solid variables.$borderColor;
+  border-radius: 6px;
+  background: variables.$surface;
+}
+
+.tileLabel {
+  padding: 0 2px;
+  color: variables.$highLightedColor;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tileHint {
+  padding: 0 2px;
+  color: variables.$dimColor;
+  font-size: 10.5px;
 }

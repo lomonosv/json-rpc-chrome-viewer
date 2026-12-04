@@ -38,6 +38,10 @@
   display: flex;
   height: calc(100% - #{variables.$headerHeight + 1px});
   flex-grow: 1;
+  // The flex basis, not the calc, decides the height, so a banner under the
+  // toolbar (InspectorOffer) takes its room from here instead of overflowing.
+  flex-basis: 0;
+  min-height: 0;
 
   &.isStacked {
     flex-direction: column;

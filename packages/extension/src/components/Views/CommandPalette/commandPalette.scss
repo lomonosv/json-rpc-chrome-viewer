@@ -1,0 +1,194 @@
+@use '../../common/variables';
+
+$searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Zm3.6-1.4L14 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh 16px 16px;
+  background: variables.$overlay;
+
+  @include variables.motion {
+    animation: fade 0.12s ease-out;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(460px, 76vh);
+  overflow: hidden;
+  border: 1px solid variables.$borderStrongColor;
+  border-radius: 12px;
+  background: variables.$surfaceRaised;
+  box-shadow: variables.$popoverShadow;
+  color: variables.$color;
+
+  @include variables.motion {
+    animation: rise 0.16s variables.$easeOut;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+  }
+}
+
+.searchRow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px 0 14px;
+  border-bottom: 1px solid variables.$borderColor;
+}
+
+.searchIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: variables.$dimColor;
+  mask: $searchGlyph center / contain no-repeat;
+}
+
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: variables.$highLightedColor;
+  font-size: 14px;
+
+  &::placeholder {
+    color: variables.$dimColor;
+  }
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 6px 6px;
+  overflow-y: auto;
+}
+
+.section {
+  margin: 0;
+  padding: 10px 10px 4px;
+  color: variables.$dimColor;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: variables.$color;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+
+  &.isActive {
+    background: variables.$accentSoft;
+    color: variables.$highLightedColor;
+  }
+}
+
+.state {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid variables.$dimColor;
+  border-radius: 50%;
+
+  &.isOn {
+    border-color: variables.$accent;
+    background: variables.$accent;
+  }
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.isMono {
+    font-family: variables.$fontMono;
+  }
+
+  &.isError {
+    color: variables.$error;
+  }
+}
+
+.hint {
+  flex: none;
+  margin-left: auto;
+  color: variables.$dimColor;
+  font-size: 11px;
+}
+
+.empty {
+  margin: 0;
+  padding: 18px 10px;
+  color: variables.$dimColor;
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  padding: 7px 12px;
+  border-top: 1px solid variables.$borderColor;
+  background: variables.$surface;
+  color: variables.$dimColor;
+  font-size: 11px;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+}
+
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid variables.$borderStrongColor;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: variables.$surfaceRaised;
+  color: variables.$mutedColor;
+  font-family: variables.$fontMono;
+  font-size: 10px;
+}

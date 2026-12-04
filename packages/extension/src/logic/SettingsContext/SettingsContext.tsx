@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { DevToolsTheme, ExtensionTheme, JsonViewerTheme } from '~/logic/SettingsContext/Theme';
 import { ViewMode, isViewMode } from '~/logic/SettingsContext/ViewMode';
+import { ListView, isListView } from '~/logic/SettingsContext/ListView';
 import { ServerGroupState } from '~/logic/SettingsContext/ServerGroupState';
 import { ExpandTreeState } from '~/components/common/JsonViewer/ExpandTreeState';
 import { expandAllLevels } from '~/components/common/JsonViewer/ExpandLevel';
@@ -32,6 +33,10 @@ const defaultShowSizeColumnValue = true;
 const defaultShowTimeColumnValue = true;
 const defaultViewModeValue = ViewMode.Auto;
 const defaultServerGroupStateValue = ServerGroupState.Collapsed;
+// Table stays the default so nobody's panel changes under them; Inspector is
+// offered once instead (InspectorOffer), and the answer is remembered.
+const defaultListViewValue = ListView.Table;
+const defaultInspectorOfferDoneValue = false;
 const defaultResilientCaptureValue = true;
 
 const useSettings = () => {
@@ -63,6 +68,9 @@ const useSettings = () => {
   const [showTimeColumn, setShowTimeColumn] = useState<boolean>(defaultShowTimeColumnValue);
   const [viewMode, setViewMode] = useState<ViewMode>(defaultViewModeValue);
   const [serverGroupState, setServerGroupState] = useState<ServerGroupState>(defaultServerGroupStateValue);
+  const [listView, setListView] = useState<ListView>(defaultListViewValue);
+  const [inspectorOfferDone, setInspectorOfferDone] = useState<boolean>(defaultInspectorOfferDoneValue);
+  const [isSettingsLoaded, setIsSettingsLoaded] = useState<boolean>(false);
   const [resilientCapture, setResilientCapture] = useState<boolean>(defaultResilientCaptureValue);
 
   useEffect(() => {
@@ -102,6 +110,14 @@ const useSettings = () => {
     );
     getConfig('settings_serverGroupState', defaultServerGroupStateValue).then(setServerGroupState);
     getConfig('settings_resilientCapture', defaultResilientCaptureValue).then(setResilientCapture);
+    Promise.all([
+      getConfig('settings_listView', defaultListViewValue).then((stored) =>
+        setListView(isListView(stored) ? stored : defaultListViewValue)
+      ),
+      getConfig('settings_inspectorOfferDone', defaultInspectorOfferDoneValue).then((stored) =>
+        setInspectorOfferDone(stored === true)
+      )
+    ]).then(() => setIsSettingsLoaded(true));
   }, []);
 
   const handlePreserveLogChange = (settings_preserveLog: boolean) => {
@@ -219,6 +235,18 @@ const useSettings = () => {
     setConfig({ settings_serverGroupState });
   };
 
+  // Choosing a style by any route answers the Inspector offer too.
+  const handleListViewChange = (settings_listView: ListView) => {
+    setListView(settings_listView);
+    setInspectorOfferDone(true);
+    setConfig({ settings_listView, settings_inspectorOfferDone: true });
+  };
+
+  const handleInspectorOfferDismiss = () => {
+    setInspectorOfferDone(true);
+    setConfig({ settings_inspectorOfferDone: true });
+  };
+
   const handleResilientCaptureChange = (settings_resilientCapture: boolean) => {
     setResilientCapture(settings_resilientCapture);
     setConfig({ settings_resilientCapture });
@@ -249,6 +277,10 @@ const useSettings = () => {
     viewMode,
     serverGroupState,
     resilientCapture,
+    listView,
+    // Hides the offer until storage has answered, so it cannot flash for
+    // someone who already dismissed it.
+    isInspectorOfferVisible: isSettingsLoaded && !inspectorOfferDone && listView === ListView.Table,
     systemJsonViewerTheme: jsonViewerTheme,
     isDarkTheme:
       (isDevtoolsDarkTheme && extensionTheme === ExtensionTheme.System) || extensionTheme === ExtensionTheme.Dark,
@@ -275,7 +307,9 @@ const useSettings = () => {
     setShowTimeColumn: handleShowTimeColumnChange,
     setViewMode: handleViewModeChange,
     setServerGroupState: handleServerGroupStateChange,
-    setResilientCapture: handleResilientCaptureChange
+    setResilientCapture: handleResilientCaptureChange,
+    setListView: handleListViewChange,
+    dismissInspectorOffer: handleInspectorOfferDismiss
   };
 };
 

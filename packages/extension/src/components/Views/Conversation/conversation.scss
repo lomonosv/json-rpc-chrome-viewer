@@ -1,0 +1,282 @@
+@use '../../common/variables';
+
+.conversation {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 16px 20px 24px;
+}
+
+.group {
+  margin-top: 6px;
+}
+
+.turn {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  scroll-margin: 12px;
+
+  @include variables.narrowLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gutter {
+  padding-top: 10px;
+  color: variables.$dimColor;
+  font-family: variables.$fontMono;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  @include variables.narrowLayout {
+    display: none;
+  }
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  // Server calls hang off a line, never an edge on a rounded bubble.
+  &.isServer {
+    padding-left: 12px;
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--jr-accent) 45%, transparent);
+  }
+}
+
+%bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  box-sizing: border-box;
+  max-width: min(72%, 680px);
+  padding: 8px 12px;
+  border: 1px solid variables.$borderColor;
+  color: variables.$color;
+  font: inherit;
+  text-align: left;
+
+  @include variables.narrowLayout {
+    max-width: 92%;
+  }
+}
+
+.request {
+  @extend %bubble;
+
+  align-self: flex-start;
+  border-radius: 4px 14px 14px;
+  background: variables.$surfaceRaised;
+  box-shadow: var(--jr-shadow-card);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover {
+    border-color: variables.$borderStrongColor;
+  }
+}
+
+.reply {
+  @extend %bubble;
+
+  align-self: flex-end;
+  border-radius: 14px 4px 14px 14px;
+  background: variables.$surface;
+
+  &.isError {
+    border-color: color-mix(in srgb, var(--jr-red) 40%, transparent);
+    background: variables.$errorSoft;
+
+    .preview {
+      color: variables.$error;
+    }
+  }
+
+  &.isPending {
+    border-style: dashed;
+    color: variables.$dimColor;
+  }
+
+  &.isPush {
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--jr-green) 45%, transparent);
+  }
+}
+
+button.reply {
+  cursor: pointer;
+}
+
+.request,
+.reply {
+  &.isOpen {
+    border-color: color-mix(in srgb, var(--jr-accent) 60%, transparent);
+    box-shadow: 0 0 0 3px variables.$accentSoft;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+    outline-offset: 2px;
+  }
+}
+
+.bubbleHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.reply .bubbleHead {
+  justify-content: flex-end;
+}
+
+.method {
+  overflow: hidden;
+  color: variables.$highLightedColor;
+  font-family: variables.$fontMono;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.host,
+.replyKind {
+  flex: none;
+  color: variables.$dimColor;
+  font-size: 11px;
+}
+
+.preview {
+  overflow: hidden;
+  color: variables.$mutedColor;
+  font-family: variables.$fontMono;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply .preview {
+  text-align: right;
+}
+
+.errorCode {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: variables.$errorSoft;
+  color: variables.$error;
+  font-family: variables.$fontMono;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.latency {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1px 12px;
+  color: variables.$dimColor;
+  font-family: variables.$fontMono;
+  font-size: 10.5px;
+
+  &.isSlow {
+    color: variables.$slowCall;
+  }
+}
+
+.track {
+  width: 160px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: variables.$borderColor;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: variables.$accent;
+
+  .isSlow & {
+    background: variables.$slowCall;
+  }
+
+  .isPending & {
+    @include variables.motion {
+      animation: breathe 1.2s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.expanded {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 1px solid variables.$borderStrongColor;
+  border-radius: 12px;
+  background: variables.$surfaceRaised;
+  box-shadow: variables.$popoverShadow;
+
+  @include variables.motion {
+    animation: open 0.2s variables.$easeOut;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+.expandedHeader {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 12px;
+
+  > :first-child {
+    flex: 1 1 420px;
+    min-width: 0;
+  }
+
+  > :last-child {
+    margin-left: auto;
+  }
+}
+
+.detail {
+  border-radius: 0 0 12px 12px;
+}

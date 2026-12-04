@@ -1,0 +1,97 @@
+@use '../common/variables';
+
+.preview {
+  overflow: hidden;
+  border: 1px solid variables.$borderColor;
+  border-radius: 10px;
+  background: variables.$background;
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+  min-height: 40px;
+  box-shadow: inset 0 -1px 0 variables.$borderColor;
+
+  &:last-child {
+    box-shadow: none;
+  }
+
+  &.isCompact {
+    min-height: 26px;
+  }
+}
+
+.method {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 10px;
+}
+
+.methodName {
+  color: variables.$highLightedColor;
+  font-family: variables.$fontMono;
+  font-size: 12px;
+  font-weight: var(--jr-method-weight);
+}
+
+.url {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: variables.$dimColor;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.badge {
+  padding: 0 4px;
+  border: 1px solid variables.$borderStrongColor;
+  border-radius: 4px;
+  color: variables.$mutedColor;
+  font-family: variables.$fontMono;
+  font-size: 9.5px;
+  font-weight: 600;
+
+  &.ws {
+    border-color: transparent;
+    background: variables.$successSoft;
+    color: variables.$success;
+  }
+}
+
+.cell {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 70px;
+  box-shadow: inset 1px 0 0 variables.$borderColor;
+  color: variables.$mutedColor;
+  font-size: 11px;
+
+  &.isWaterfall {
+    width: 96px;
+  }
+}
+
+.bar {
+  width: 40%;
+  height: 6px;
+  border-radius: 3px;
+  background: variables.$accent;
+}
+
+.status {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: variables.$successSoft;
+  color: variables.$success;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+}

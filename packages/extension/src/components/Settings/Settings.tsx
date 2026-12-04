@@ -1,26 +1,44 @@
-import React, { ChangeEventHandler, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
-import Header from '~/components/common/Header';
 import Button from '~/components/common/Button';
 import Icon, { IconType } from '~/components/common/Icon';
 import Portal from '~/components/common/Portal';
-import Input, { Type } from '~/components/common/Input';
 import Select from '~/components/common/Select';
+import JsonViewer from '~/components/common/JsonViewer';
 import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
 import { ExpandTreeState, ExpandTreeStateTitlesMap } from '~/components/common/JsonViewer/ExpandTreeState';
 import { expandLevelOptions } from '~/components/common/JsonViewer/ExpandLevel';
 import { ExtensionTheme, JsonViewerTheme } from '~/logic/SettingsContext/Theme';
-import { ViewMode, viewModeLabels, viewModeOptions } from '~/logic/SettingsContext/ViewMode';
+import { ViewMode, viewModeLabels } from '~/logic/SettingsContext/ViewMode';
+import { ListView, listViewDescriptions, listViewLabels } from '~/logic/SettingsContext/ListView';
 import useEffectiveViewMode from '~/logic/common/useEffectiveViewMode';
 import { ServerGroupState, serverGroupStateOptions } from '~/logic/SettingsContext/ServerGroupState';
 import { serverLoggerPackageName, serverLoggerPackageUrl } from '~/logic/HTTPArchive/serverLog';
 import useIsNarrowLayout from '~/logic/common/useIsNarrowLayout';
-import SettingsCard from './SettingsCard';
-import { SettingsTab, settingsTabs } from './SettingsTab';
+import { IChoice, Segmented, Tiles, Toggle } from './controls';
+import { listViewPreviews, themePreviews, viewModePreviews } from './previews';
+import RowPreview from './RowPreview';
+import { SettingsTab, settingsTabDescriptions, settingsTabs } from './SettingsTab';
 import styles from './settings.scss';
 
 interface IComponentProps {
   onClose: () => void;
+}
+
+interface ISettingRow {
+  id: string;
+  tab: SettingsTab;
+  group: string;
+  title?: string;
+  description?: React.ReactNode;
+  // Extra words the search should find this row by.
+  keywords?: string;
+  control: React.ReactNode;
+  // Wide controls (tiles, previews) sit under the text rather than beside it.
+  isBlock?: boolean;
+  isNested?: boolean;
+  // Previews illustrate a group; they are not settings, so search skips them.
+  isPreview?: boolean;
 }
 
 const tabStepMap: Record<string, number> = {
@@ -30,41 +48,36 @@ const tabStepMap: Record<string, number> = {
   ArrowLeft: -1
 };
 
+const savedFlashMs = 1400;
+
+const jsonSample = {
+  jsonrpc: '2.0',
+  id: 7,
+  result: { user: { id: 4182, name: 'Ada Lovelace', roles: ['admin', 'billing'] }, balance: '0x1bc16d674ec80000' }
+};
+
+const expandTreeStateChoices: IChoice<ExpandTreeState>[] = [
+  ExpandTreeState.Default,
+  ExpandTreeState.Expanded,
+  ExpandTreeState.Collapsed
+].map((key) => ({ key, label: ExpandTreeStateTitlesMap[key] }));
+
+const expandLevelChoices: IChoice<number>[] = expandLevelOptions.map(({ key, value }) => ({ key, label: value }));
+
+const getSearchText = (row: ISettingRow): string =>
+  [row.title, typeof row.description === 'string' ? row.description : '', row.keywords, row.group, row.tab]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
 const Settings = ({ onClose }: IComponentProps) => {
-  const [activeTab, setActiveTab] = useState(SettingsTab.Preferences);
+  const [activeTab, setActiveTab] = useState(SettingsTab.Capture);
+  const [query, setQuery] = useState<string>('');
+  const [isSaved, setIsSaved] = useState<boolean>(false);
   const tabRefs = useRef<Partial<Record<SettingsTab, HTMLButtonElement>>>({});
   const isNarrowLayout = useIsNarrowLayout();
   const effectiveViewMode = useEffectiveViewMode();
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
-
-  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    const step = tabStepMap[e.key];
-
-    if (!step) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-
-    const nextIndex = (settingsTabs.indexOf(activeTab) + step + settingsTabs.length) % settingsTabs.length;
-    const nextTab = settingsTabs[nextIndex];
-
-    setActiveTab(nextTab);
-    tabRefs.current[nextTab]?.focus();
-  };
-
+  const settings = useSettingsContext();
   const {
     preserveLog,
     setPreserveLog,
@@ -106,66 +119,63 @@ const Settings = ({ onClose }: IComponentProps) => {
     setShowTimeColumn,
     viewMode,
     setViewMode,
+    listView,
+    setListView,
     serverGroupState,
     setServerGroupState,
     resilientCapture,
     setResilientCapture
-  } = useSettingsContext();
+  } = settings;
 
-  const handlePreserveLogChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setPreserveLog(e.target.checked);
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  // Every change is saved the moment it is made; this only says so. Keyed on
+  // the values, so opening the page - which loads nothing new - stays quiet.
+  const snapshot = JSON.stringify(Object.entries(settings).filter(([, value]) => typeof value !== 'function'));
+  const lastSnapshotRef = useRef(snapshot);
+
+  useEffect(() => {
+    if (snapshot === lastSnapshotRef.current) return undefined;
+
+    lastSnapshotRef.current = snapshot;
+    setIsSaved(true);
+    const timer = window.setTimeout(() => setIsSaved(false), savedFlashMs);
+
+    return () => window.clearTimeout(timer);
+  }, [snapshot]);
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const step = tabStepMap[e.key];
+
+    if (!step) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const nextIndex = (settingsTabs.indexOf(activeTab) + step + settingsTabs.length) % settingsTabs.length;
+    const nextTab = settingsTabs[nextIndex];
+
+    setActiveTab(nextTab);
+    tabRefs.current[nextTab]?.focus();
   };
 
-  const handleShowRequestUrlChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setShowRequestUrl(e.target.checked);
-  };
-
-  const handleCompactRowsChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setCompactRows(e.target.checked);
-  };
-
-  const handleShowCorsBadgeChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setShowCorsBadge(e.target.checked);
-  };
-
-  const handleShowWebsocketBadgeChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setShowWebsocketBadge(e.target.checked);
-  };
-
-  const handleAutoScrollChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setAutoScroll(e.target.checked);
-  };
-
-  const handleExpandTreeStateChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    setExpandTreeState(+e.target.value);
-  };
-
-  const handleExpandLevelChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    setExpandLevel(+e.target.value);
-  };
-
-  const handleShowCollapsedPreviewChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setShowCollapsedPreview(e.target.checked);
-  };
-
-  const handleExpandedWebsocketMessagesStateChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    setExpandedWebsocketMessagesState(+e.target.value);
-  };
-
-  const handleExtensionThemeChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    setExtensionTheme(e.target.value as ExtensionTheme);
-  };
-
-  const handleJsonViewerThemeChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    setJsonViewerTheme(e.target.value as JsonViewerTheme);
-  };
-
-  const handleIncludeJsonRpcLogsChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setIncludeJsonRpcLogs(e.target.checked);
-  };
-
-  const handleIncludeServerLogsChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setIncludeServerLogs(e.target.checked);
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // The first Escape clears the search; the next one closes the page.
+    if (e.key === 'Escape' && query) {
+      e.stopPropagation();
+      e.nativeEvent.stopImmediatePropagation();
+      setQuery('');
+    }
   };
 
   const handleServerLoggerLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -173,72 +183,447 @@ const Settings = ({ onClose }: IComponentProps) => {
     chrome.tabs.create({ url: serverLoggerPackageUrl });
   };
 
-  const handleIncludeWebsocketLogsChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setIncludeWebsocketLogs(e.target.checked);
-  };
-
-  const handleShowWaterfallColumnChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setShowWaterfallColumn(e.target.checked);
-  };
-
-  const handleShowStatusColumnChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setShowStatusColumn(e.target.checked);
-  };
-
-  const handleShowSizeColumnChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setShowSizeColumn(e.target.checked);
-  };
-
-  const handleShowTimeColumnChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setShowTimeColumn(e.target.checked);
-  };
-
-  const handleViewModeChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    setViewMode(e.target.value as ViewMode);
-  };
-
-  const handleServerGroupStateChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    setServerGroupState(e.target.value as ServerGroupState);
-  };
-
-  const handleResilientCaptureChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setResilientCapture(e.target.checked);
-  };
-
-  const expandedTreeStateOptions = Object.keys(ExpandTreeStateTitlesMap).map((id) => ({
-    key: +id,
-    value: ExpandTreeStateTitlesMap[id]
-  }));
-
-  const extensionThemeOptions = Object.values(ExtensionTheme).map((key) => ({
-    key,
-    value: key
-  }));
-
-  const jsonViewerThemeOptions = Object.values(JsonViewerTheme).map((key) => ({
-    key,
-    value: key
-  }));
-
-  const isViewModeOverridden = viewMode !== ViewMode.Auto && effectiveViewMode !== viewMode;
-
+  const isTableView = listView === ListView.Table;
+  const isViewModeOverridden = isTableView && viewMode !== ViewMode.Auto && effectiveViewMode !== viewMode;
   const isUrlLineShown = showRequestUrl && !compactRows;
-  const urlDependentTitle = isUrlLineShown ? undefined : 'Requires "Show url for each request"';
 
-  const columnsDescription = isNarrowLayout
-    ? 'Method is always shown. The panel is too narrow to fit the others right now - ' +
-      'they come back when you widen it.'
-    : 'Method is always shown.';
+  const getViewModeDescription = (): string => {
+    if (!isTableView) {
+      return (
+        `Applies to the Table style. ${listViewLabels[listView]} opens the selected call ` +
+        `${listView === ListView.Timeline ? 'below the lanes' : 'in place'}; your choice here is kept.`
+      );
+    }
+
+    if (isViewModeOverridden) {
+      return (
+        'The panel is too narrow to show a request beside the list, so Stacked is in use. Widen it - or ' +
+        'undock DevTools - to choose again. Your saved choice is kept.'
+      );
+    }
+
+    if (viewMode === ViewMode.Auto) {
+      return (
+        `Showing ${viewModeLabels[effectiveViewMode]}. Auto follows the panel's shape: Panes when wide, ` +
+        'Stacked when tall or narrow, Drill-down when very narrow.'
+      );
+    }
+
+    return 'Where the selected call opens in the Table style.';
+  };
+
+  const toggle = (id: string, checked: boolean, set: (value: boolean) => void, isDisabled = false) => (
+    <Toggle id={`settings-${id}`} checked={checked} isDisabled={isDisabled} onChange={set} />
+  );
+
+  const rows: ISettingRow[] = [
+    {
+      id: 'preserveLog',
+      tab: SettingsTab.Capture,
+      group: 'Session',
+      title: 'Keep log',
+      description: 'Keep the list across page navigations instead of starting fresh.',
+      keywords: 'preserve navigation reload',
+      control: toggle('preserveLog', preserveLog, setPreserveLog)
+    },
+    {
+      id: 'autoScroll',
+      tab: SettingsTab.Capture,
+      group: 'Session',
+      title: 'Follow new calls',
+      description: 'Scroll to the latest call as it arrives, while nothing is selected.',
+      keywords: 'autoscroll scroll latest',
+      control: toggle('autoScroll', autoScroll, setAutoScroll)
+    },
+    {
+      id: 'includeJsonRpcLogs',
+      tab: SettingsTab.Capture,
+      group: 'Show',
+      title: 'JSON-RPC over HTTP',
+      description: 'Calls the page makes with fetch or XHR.',
+      keywords: 'include logs http filter',
+      control: toggle('includeJsonRpcLogs', includeJsonRpcLogs, setIncludeJsonRpcLogs)
+    },
+    {
+      id: 'includeWebsocketLogs',
+      tab: SettingsTab.Capture,
+      group: 'Show',
+      title: 'WebSocket messages',
+      description: 'Frames in both directions, SockJS included.',
+      keywords: 'include logs ws socket filter',
+      control: toggle('includeWebsocketLogs', includeWebsocketLogs, setIncludeWebsocketLogs)
+    },
+    {
+      id: 'includeServerLogs',
+      tab: SettingsTab.Capture,
+      group: 'Show',
+      title: 'Server-side calls',
+      description: (
+        <>
+          Calls your server made while answering the page. They appear only when your app uses{' '}
+          <a href={serverLoggerPackageUrl} onClick={handleServerLoggerLinkClick}>
+            {serverLoggerPackageName}
+          </a>
+          .
+        </>
+      ),
+      keywords: 'include logs ssr bff server logger filter',
+      control: toggle('includeServerLogs', includeServerLogs, setIncludeServerLogs)
+    },
+    {
+      id: 'extensionTheme',
+      tab: SettingsTab.Look,
+      group: 'Theme',
+      title: 'Theme',
+      description: 'System follows the DevTools theme.',
+      keywords: 'dark light appearance colour color',
+      isBlock: true,
+      control: (
+        <Tiles<ExtensionTheme>
+          name="extensionTheme"
+          label="Theme"
+          value={extensionTheme}
+          options={[ExtensionTheme.System, ExtensionTheme.Light, ExtensionTheme.Dark].map((key) => ({
+            key,
+            label: key,
+            preview: themePreviews[key]
+          }))}
+          onChange={setExtensionTheme}
+        />
+      )
+    },
+    {
+      id: 'listView',
+      tab: SettingsTab.Look,
+      group: 'Layout',
+      title: 'List style',
+      description: `${listViewDescriptions[listView]}. Also in the toolbar switcher and the command palette.`,
+      keywords: 'table inspector conversation timeline view',
+      isBlock: true,
+      control: (
+        <Tiles<ListView>
+          name="listView"
+          label="List style"
+          value={listView}
+          options={Object.values(ListView).map((key) => ({
+            key,
+            label: listViewLabels[key],
+            preview: listViewPreviews[key]
+          }))}
+          onChange={setListView}
+        />
+      )
+    },
+    {
+      id: 'viewMode',
+      tab: SettingsTab.Look,
+      group: 'Layout',
+      title: 'Request view',
+      description: getViewModeDescription(),
+      keywords: 'panes stacked drawer drill-down accordion auto detail layout',
+      isBlock: true,
+      control: (
+        <Tiles<ViewMode>
+          name="viewMode"
+          label="Request view"
+          value={isViewModeOverridden ? effectiveViewMode : viewMode}
+          isDisabled={isViewModeOverridden || !isTableView}
+          options={Object.values(ViewMode).map((key) => ({
+            key,
+            label: viewModeLabels[key],
+            preview: viewModePreviews[key]
+          }))}
+          onChange={setViewMode}
+        />
+      )
+    },
+    {
+      id: 'serverGroupState',
+      tab: SettingsTab.Look,
+      group: 'Layout',
+      title: 'Server calls group',
+      description: 'How each group of server-side calls starts. Clicking it still toggles.',
+      keywords: 'collapsed expanded server group',
+      control: (
+        <Segmented<ServerGroupState>
+          name="serverGroupState"
+          label="Server calls group"
+          value={serverGroupState}
+          options={serverGroupStateOptions.map(({ key, value }) => ({ key, label: value }))}
+          onChange={setServerGroupState}
+        />
+      )
+    },
+    {
+      id: 'rowPreview',
+      tab: SettingsTab.List,
+      group: 'Rows',
+      isPreview: true,
+      isBlock: true,
+      control: <RowPreview />
+    },
+    {
+      id: 'compactRows',
+      tab: SettingsTab.List,
+      group: 'Rows',
+      title: 'Compact rows',
+      description: 'One line per call; an error moves beside the method.',
+      keywords: 'density dense',
+      control: toggle('compactRows', compactRows, setCompactRows)
+    },
+    {
+      id: 'showRequestUrl',
+      tab: SettingsTab.List,
+      group: 'Rows',
+      title: 'Url line',
+      description: compactRows ? 'Compact rows have no url line.' : 'The endpoint under each method.',
+      keywords: 'show url endpoint',
+      control: toggle('showRequestUrl', showRequestUrl && !compactRows, setShowRequestUrl, compactRows)
+    },
+    {
+      id: 'showCorsBadge',
+      tab: SettingsTab.List,
+      group: 'Rows',
+      title: 'CORS badge',
+      description: isUrlLineShown ? 'Marks cross-origin calls.' : 'Needs the url line.',
+      keywords: 'cross origin badge',
+      isNested: true,
+      control: toggle('showCorsBadge', showCorsBadge, setShowCorsBadge, !isUrlLineShown)
+    },
+    {
+      id: 'showWebsocketBadge',
+      tab: SettingsTab.List,
+      group: 'Rows',
+      title: 'WebSocket badge',
+      description: isUrlLineShown ? 'Marks WebSocket frames and their direction.' : 'Needs the url line.',
+      keywords: 'ws socket badge',
+      isNested: true,
+      control: toggle('showWebsocketBadge', showWebsocketBadge, setShowWebsocketBadge, !isUrlLineShown)
+    },
+    ...[
+      { id: 'showWaterfallColumn', title: 'Waterfall', checked: showWaterfallColumn, set: setShowWaterfallColumn },
+      { id: 'showStatusColumn', title: 'Status', checked: showStatusColumn, set: setShowStatusColumn },
+      { id: 'showSizeColumn', title: 'Size', checked: showSizeColumn, set: setShowSizeColumn },
+      { id: 'showTimeColumn', title: 'Time', checked: showTimeColumn, set: setShowTimeColumn }
+    ].map(({ id, title, checked, set }): ISettingRow => ({
+      id,
+      tab: SettingsTab.List,
+      group: 'Table columns',
+      title,
+      // Postponed, not overridden: the stored value is still honoured on widening.
+      description: isNarrowLayout ? 'Hidden while the panel is this narrow - it returns when you widen it.' : undefined,
+      keywords: 'column table show hide',
+      control: toggle(id, checked, set)
+    })),
+    {
+      id: 'jsonPreview',
+      tab: SettingsTab.Json,
+      group: 'JSON tree',
+      isPreview: true,
+      isBlock: true,
+      control: (
+        <div className={styles.jsonPreview}>
+          <JsonViewer src={jsonSample} expandTreeState={expandTreeState} expandLevel={expandLevel} />
+        </div>
+      )
+    },
+    {
+      id: 'jsonViewerTheme',
+      tab: SettingsTab.Json,
+      group: 'JSON tree',
+      title: 'Colours',
+      description: 'System matches the panel; the rest are the classic base16 themes.',
+      keywords: 'theme json viewer color colour',
+      control: (
+        <Select<JsonViewerTheme>
+          id="settings-jsonViewerTheme"
+          name="jsonViewerTheme"
+          className={styles.select}
+          options={Object.values(JsonViewerTheme).map((key) => ({ key, value: key }))}
+          value={jsonViewerTheme}
+          onChange={(e) => setJsonViewerTheme(e.target.value as JsonViewerTheme)}
+        />
+      )
+    },
+    {
+      id: 'expandTreeState',
+      tab: SettingsTab.Json,
+      group: 'JSON tree',
+      title: 'Opens',
+      description: 'How the request and response trees start.',
+      keywords: 'expand collapse open state',
+      control: (
+        <Segmented<ExpandTreeState>
+          name="expandTreeState"
+          label="Opens"
+          value={expandTreeState}
+          options={expandTreeStateChoices}
+          onChange={setExpandTreeState}
+        />
+      )
+    },
+    ...(expandTreeState === ExpandTreeState.Expanded
+      ? [
+          {
+            id: 'expandLevel',
+            tab: SettingsTab.Json,
+            group: 'JSON tree',
+            title: 'Depth',
+            description: 'How many levels Expanded opens.',
+            keywords: 'expand level depth',
+            isNested: true,
+            control: (
+              <Segmented<number>
+                name="expandLevel"
+                label="Depth"
+                value={expandLevel}
+                options={expandLevelChoices}
+                onChange={setExpandLevel}
+              />
+            )
+          }
+        ]
+      : []),
+    {
+      id: 'showCollapsedPreview',
+      tab: SettingsTab.Json,
+      group: 'JSON tree',
+      title: 'Preview collapsed nodes',
+      description: 'Show the first entry of a collapsed object instead of an ellipsis.',
+      keywords: 'ellipsis preview collapsed',
+      control: toggle('showCollapsedPreview', showCollapsedPreview, setShowCollapsedPreview)
+    },
+    {
+      id: 'expandedWebsocketMessagesState',
+      tab: SettingsTab.Json,
+      group: 'WebSocket messages',
+      title: 'Opens',
+      description: 'How a WebSocket frame’s tree starts.',
+      keywords: 'ws socket expand collapse',
+      control: (
+        <Segmented<ExpandTreeState>
+          name="expandedWebsocketMessagesState"
+          label="WebSocket messages open"
+          value={expandedWebsocketMessagesState}
+          options={expandTreeStateChoices}
+          onChange={setExpandedWebsocketMessagesState}
+        />
+      )
+    },
+    {
+      id: 'resilientCapture',
+      tab: SettingsTab.Troubleshooting,
+      group: 'Resilient capture',
+      title: 'Read calls inside the page',
+      description: 'Turn this on if requests appear in the Network tab but not here.',
+      keywords: 'resilient capture fetch patch react devtools missing',
+      control: toggle('resilientCapture', resilientCapture, setResilientCapture)
+    },
+    {
+      id: 'resilientCaptureHint',
+      tab: SettingsTab.Troubleshooting,
+      group: 'Resilient capture',
+      isPreview: true,
+      isBlock: true,
+      control: (
+        <div className={styles.notes}>
+          <p>
+            Another DevTools extension patching <code>window.fetch</code> makes Chrome credit it as the request&apos;s
+            initiator, which stops this panel from being told about the request at all.{' '}
+            <strong>React DevTools 7.0.1 does this</strong> - if it is installed, this is almost certainly why.
+          </p>
+          <p>
+            This works around it by reading requests inside the page instead of relying on Chrome to report them, and
+            also shows each call while it is still in flight. Costs: this patches <code>window.fetch</code> on every
+            page, so <code>fetch.toString()</code> no longer reads as native and other DevTools extensions may stop
+            seeing these requests. Only <code>fetch</code> is covered - not XHR - and a page that captured{' '}
+            <code>fetch</code> before this loads is missed.
+          </p>
+        </div>
+      )
+    }
+  ];
+
+  const needle = query.trim().toLowerCase();
+  const visibleRows = needle
+    ? rows.filter((row) => !row.isPreview && getSearchText(row).includes(needle))
+    : rows.filter((row) => row.tab === activeTab);
+  const sections = (() => {
+    const result: { tab: SettingsTab; groups: { name: string; rows: ISettingRow[] }[] }[] = [];
+
+    visibleRows.forEach((row) => {
+      let section = result.find(({ tab }) => tab === row.tab);
+
+      if (!section) {
+        section = { tab: row.tab, groups: [] };
+        result.push(section);
+      }
+
+      let group = section.groups.find(({ name }) => name === row.group);
+
+      if (!group) {
+        group = { name: row.group, rows: [] };
+        section.groups.push(group);
+      }
+
+      group.rows.push(row);
+    });
+
+    return result;
+  })();
+
+  const renderRow = (row: ISettingRow) => {
+    if (row.isPreview) {
+      return (
+        <div key={row.id} className={styles.previewRow}>
+          {row.control}
+        </div>
+      );
+    }
+
+    return (
+      <div key={row.id} className={cn(styles.row, { [styles.isBlock]: row.isBlock, [styles.isNested]: row.isNested })}>
+        <div className={styles.rowText}>
+          <label className={styles.rowTitle} htmlFor={`settings-${row.id}`}>
+            {row.title}
+          </label>
+          {row.description && <p className={styles.rowDescription}>{row.description}</p>}
+        </div>
+        <div className={styles.rowControl}>{row.control}</div>
+      </div>
+    );
+  };
 
   return (
     <Portal>
       <div className={styles.settingsWrapper}>
-        <Header>
-          <strong>JSON-RPC Chrome Viewer Settings</strong>
-          <Button className={styles.closeButton} onClick={onClose}>
+        <header className={styles.header}>
+          <span className={styles.title}>
+            <span className={styles.titleMark} aria-hidden="true">
+              <Icon type={IconType.Settings} />
+            </span>
+            Settings
+          </span>
+          <label className={styles.search} htmlFor="settings-search">
+            <span className={styles.searchIcon} aria-hidden="true" />
+            <span className={styles.visuallyHidden}>Search settings</span>
+            <input
+              id="settings-search"
+              type="search"
+              placeholder="Search settings"
+              value={query}
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+            />
+          </label>
+          <span className={cn(styles.saved, { [styles.isVisible]: isSaved })} role="status">
+            {isSaved ? 'Saved' : ''}
+          </span>
+          <Button className={styles.closeButton} onClick={onClose} title="Close (Esc)">
             <Icon type={IconType.Close} />
           </Button>
-        </Header>
+        </header>
         <div className={styles.settingsBody}>
           <div className={styles.sidebar} role="tablist" aria-orientation="vertical" aria-label="Settings sections">
             {settingsTabs.map((tab) => (
@@ -246,298 +631,43 @@ const Settings = ({ onClose }: IComponentProps) => {
                 key={tab}
                 type="button"
                 role="tab"
-                aria-selected={tab === activeTab}
+                aria-selected={!needle && tab === activeTab}
                 tabIndex={tab === activeTab ? 0 : -1}
                 ref={(el) => {
                   tabRefs.current[tab] = el;
                 }}
-                className={cn(styles.tabButton, {
-                  [styles.isActive]: tab === activeTab
-                })}
-                onClick={() => setActiveTab(tab)}
+                className={cn(styles.tabButton, { [styles.isActive]: !needle && tab === activeTab })}
+                onClick={() => {
+                  setQuery('');
+                  setActiveTab(tab);
+                }}
                 onKeyDown={handleTabKeyDown}
               >
-                {tab}
+                <span className={styles.tabTitle}>{tab}</span>
+                <span className={styles.tabHint}>{settingsTabDescriptions[tab]}</span>
               </button>
             ))}
           </div>
-          <div className={styles.settingsContainer} role="tabpanel" aria-label={activeTab}>
-            <div className={styles.settingsColumns}>
-              {activeTab === SettingsTab.Preferences && (
-                <>
-                  <SettingsCard title="General">
-                    <Input
-                      name="preserveLog"
-                      label="Keep log"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={preserveLog}
-                      onChange={handlePreserveLogChange}
-                    />
-                    <Input
-                      name="autoScroll"
-                      label="Autoscroll to the latest request"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={autoScroll}
-                      onChange={handleAutoScrollChange}
-                    />
-                  </SettingsCard>
-                  <SettingsCard title="Filters" description="Which kinds of traffic the panel records.">
-                    <Input
-                      name="includeJsonRpcLogs"
-                      label="Include JSON-RPC logs"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={includeJsonRpcLogs}
-                      onChange={handleIncludeJsonRpcLogsChange}
-                    />
-                    <Input
-                      name="includeWebsocketLogs"
-                      label="Include WebSocket logs"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={includeWebsocketLogs}
-                      onChange={handleIncludeWebsocketLogsChange}
-                    />
-                    <Input
-                      name="includeServerLogs"
-                      label="Include server-side logs"
-                      title={`JSON-RPC calls your server made, reported by ${serverLoggerPackageName}`}
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={includeServerLogs}
-                      onChange={handleIncludeServerLogsChange}
-                    />
-                    <span className={styles.fieldHint}>
-                      Server-side calls appear only when your app uses the{' '}
-                      <a href={serverLoggerPackageUrl} onClick={handleServerLoggerLinkClick}>
-                        {serverLoggerPackageName}
-                      </a>{' '}
-                      package.
-                    </span>
-                  </SettingsCard>
-                </>
+          <div className={styles.content} role="tabpanel" aria-label={needle ? 'Search results' : activeTab}>
+            <div className={styles.contentInner}>
+              {!needle && (
+                <div className={styles.pageHeading}>
+                  <h2 className={styles.pageTitle}>{activeTab}</h2>
+                  <p className={styles.pageHint}>{settingsTabDescriptions[activeTab]}</p>
+                </div>
               )}
-              {activeTab === SettingsTab.Appearance && (
-                <>
-                  <SettingsCard title="Layout">
-                    <label className={styles.field} htmlFor="settings-viewMode">
-                      <span className={styles.fieldLabel}>Request view</span>
-                      <Select<ViewMode>
-                        id="settings-viewMode"
-                        name="viewMode"
-                        className={styles.fieldControl}
-                        options={viewModeOptions}
-                        value={isViewModeOverridden ? effectiveViewMode : viewMode}
-                        isDisabled={isViewModeOverridden}
-                        onChange={handleViewModeChange}
-                      />
-                      {viewMode === ViewMode.Auto && (
-                        <span className={styles.fieldHint}>
-                          Showing {viewModeLabels[effectiveViewMode]}. Auto follows the panel&apos;s shape: Panes when
-                          wide, Stacked when tall or narrow, Drill-down when very narrow.
-                        </span>
-                      )}
-                      {isViewModeOverridden && (
-                        <span className={styles.fieldHint}>
-                          The panel is too narrow to show a request beside the list, so Stacked is in use. Widen it - or
-                          undock DevTools - to choose again. Your saved choice is kept.
-                        </span>
-                      )}
-                    </label>
-                    <label className={styles.field} htmlFor="settings-extensionTheme">
-                      <span className={styles.fieldLabel}>Theme</span>
-                      <Select<ExtensionTheme>
-                        id="settings-extensionTheme"
-                        name="extensionTheme"
-                        className={styles.fieldControl}
-                        options={extensionThemeOptions}
-                        value={extensionTheme}
-                        onChange={handleExtensionThemeChange}
-                      />
-                    </label>
-                    <label className={styles.field} htmlFor="settings-serverGroupState">
-                      <span className={styles.fieldLabel}>Server calls group</span>
-                      <Select<ServerGroupState>
-                        id="settings-serverGroupState"
-                        name="serverGroupState"
-                        className={styles.fieldControl}
-                        options={serverGroupStateOptions}
-                        value={serverGroupState}
-                        onChange={handleServerGroupStateChange}
-                      />
-                      <span className={styles.fieldHint}>
-                        How the group of server-side calls starts. Clicking the group still toggles it.
-                      </span>
-                    </label>
-                  </SettingsCard>
-                  <SettingsCard title="Request row">
-                    <Input
-                      name="compactRows"
-                      label="Compact rows"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={compactRows}
-                      onChange={handleCompactRowsChange}
-                    />
-                    <Input
-                      name="showRequestUrl"
-                      label="Show url for each request"
-                      title={compactRows ? 'Compact rows have no url line' : undefined}
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={showRequestUrl && !compactRows}
-                      isDisabled={compactRows}
-                      onChange={handleShowRequestUrlChange}
-                    />
-                    <div className={styles.dependentRows}>
-                      <Input
-                        name="showCorsBadge"
-                        label="CORS badge"
-                        title={urlDependentTitle}
-                        wrapperClassName={styles.checkboxRow}
-                        type={Type.Checkbox}
-                        checked={showCorsBadge}
-                        isDisabled={!isUrlLineShown}
-                        onChange={handleShowCorsBadgeChange}
-                      />
-                      <Input
-                        name="showWebsocketBadge"
-                        label="WebSocket badge"
-                        title={urlDependentTitle}
-                        wrapperClassName={styles.checkboxRow}
-                        type={Type.Checkbox}
-                        checked={showWebsocketBadge}
-                        isDisabled={!isUrlLineShown}
-                        onChange={handleShowWebsocketBadgeChange}
-                      />
-                    </div>
-                  </SettingsCard>
-                  <SettingsCard title="Columns" description={columnsDescription}>
-                    <Input
-                      name="showWaterfallColumn"
-                      label="Waterfall"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={showWaterfallColumn}
-                      onChange={handleShowWaterfallColumnChange}
-                    />
-                    <Input
-                      name="showStatusColumn"
-                      label="Status"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={showStatusColumn}
-                      onChange={handleShowStatusColumnChange}
-                    />
-                    <Input
-                      name="showSizeColumn"
-                      label="Size"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={showSizeColumn}
-                      onChange={handleShowSizeColumnChange}
-                    />
-                    <Input
-                      name="showTimeColumn"
-                      label="Time (ms)"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={showTimeColumn}
-                      onChange={handleShowTimeColumnChange}
-                    />
-                  </SettingsCard>
-                </>
-              )}
-              {activeTab === SettingsTab.JsonViewer && (
-                <>
-                  <SettingsCard title="JSON tree">
-                    <label className={styles.field} htmlFor="settings-jsonViewerTheme">
-                      <span className={styles.fieldLabel}>Theme</span>
-                      <Select<JsonViewerTheme>
-                        id="settings-jsonViewerTheme"
-                        name="jsonViewerTheme"
-                        className={styles.fieldControl}
-                        options={jsonViewerThemeOptions}
-                        value={jsonViewerTheme}
-                        onChange={handleJsonViewerThemeChange}
-                      />
-                    </label>
-                    <label className={styles.field} htmlFor="settings-expandedTreeState">
-                      <span className={styles.fieldLabel}>Open state</span>
-                      <Select<ExpandTreeState>
-                        id="settings-expandedTreeState"
-                        name="expandedTreeState"
-                        className={styles.fieldControl}
-                        options={expandedTreeStateOptions}
-                        value={expandTreeState}
-                        onChange={handleExpandTreeStateChange}
-                      />
-                    </label>
-                    {expandTreeState === ExpandTreeState.Expanded && (
-                      <label className={cn(styles.field, styles.dependentRows)} htmlFor="settings-expandLevel">
-                        <span className={styles.fieldLabel}>Expand level</span>
-                        <Select<number>
-                          id="settings-expandLevel"
-                          name="expandLevel"
-                          className={styles.fieldControl}
-                          options={expandLevelOptions}
-                          value={expandLevel}
-                          onChange={handleExpandLevelChange}
-                        />
-                      </label>
-                    )}
-                    <Input
-                      name="showCollapsedPreview"
-                      label="Preview collapsed nodes"
-                      title="Show the first entry of a collapsed object or array instead of an ellipsis"
-                      wrapperClassName={styles.checkboxRow}
-                      type={Type.Checkbox}
-                      checked={showCollapsedPreview}
-                      onChange={handleShowCollapsedPreviewChange}
-                    />
-                  </SettingsCard>
-                  <SettingsCard title="WebSocket messages">
-                    <label className={styles.field} htmlFor="settings-expandedWebsocketTreeState">
-                      <span className={styles.fieldLabel}>Open state</span>
-                      <Select<ExpandTreeState>
-                        id="settings-expandedWebsocketTreeState"
-                        name="expandedWebsocketTreeState"
-                        className={styles.fieldControl}
-                        options={expandedTreeStateOptions}
-                        value={expandedWebsocketMessagesState}
-                        onChange={handleExpandedWebsocketMessagesStateChange}
-                      />
-                    </label>
-                  </SettingsCard>
-                </>
-              )}
-              {activeTab === SettingsTab.Troubleshooting && (
-                <SettingsCard title="Resilient capture">
-                  <Input
-                    name="resilientCapture"
-                    label="Resilient capture (patch fetch in page)"
-                    wrapperClassName={styles.checkboxRow}
-                    type={Type.Checkbox}
-                    checked={resilientCapture}
-                    onChange={handleResilientCaptureChange}
-                  />
-                  <p className={styles.hint}>
-                    <strong>Turn this on if requests appear in the Network tab but not here.</strong> Another DevTools
-                    extension patching <code>window.fetch</code> makes Chrome credit it as the request&apos;s initiator,
-                    which stops this panel from being told about the request at all.{' '}
-                    <strong>React DevTools 7.0.1 does this</strong> - if it is installed, this is almost certainly why.
-                  </p>
-                  <p className={styles.hint}>
-                    This works around it by reading requests inside the page instead of relying on Chrome to report
-                    them, and also shows each call while it is still in flight. Costs: this patches{' '}
-                    <code>window.fetch</code> on every page, so <code>fetch.toString()</code> no longer reads as native
-                    and other DevTools extensions may stop seeing these requests. Only <code>fetch</code> is covered -
-                    not XHR - and a page that captured <code>fetch</code> before this loads is missed.
-                  </p>
-                </SettingsCard>
-              )}
+              {needle && !visibleRows.length && <p className={styles.noResults}>Nothing matches “{query}”.</p>}
+              {sections.map((section) => (
+                <React.Fragment key={section.tab}>
+                  {needle && <h2 className={styles.resultsTitle}>{section.tab}</h2>}
+                  {section.groups.map((group) => (
+                    <section key={group.name} className={styles.group}>
+                      <h3 className={styles.groupTitle}>{group.name}</h3>
+                      <div className={styles.groupBody}>{group.rows.map(renderRow)}</div>
+                    </section>
+                  ))}
+                </React.Fragment>
+              ))}
             </div>
           </div>
         </div>

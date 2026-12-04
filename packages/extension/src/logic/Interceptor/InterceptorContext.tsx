@@ -108,6 +108,18 @@ const useInterceptor = () => {
     persistRules(rules.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)));
   };
 
+  // The copy starts disabled: the first match wins, so an enabled twin would
+  // silently take over from the original.
+  const duplicateRule = (id: string) => {
+    const index = rules.findIndex((rule) => rule.id === id);
+
+    if (index === -1) return;
+
+    const copy = { ...rules[index], id: uuid(), isEnabled: false };
+
+    persistRules([...rules.slice(0, index + 1), copy, ...rules.slice(index + 1)]);
+  };
+
   const removeRule = (id: string) => {
     persistRules(rules.filter((rule) => rule.id !== id));
   };
@@ -120,6 +132,7 @@ const useInterceptor = () => {
     addRule,
     addRuleFromRequest,
     updateRule,
+    duplicateRule,
     removeRule,
     isInterceptorVisible,
     showInterceptor,

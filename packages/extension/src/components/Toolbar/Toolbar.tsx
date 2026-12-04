@@ -6,6 +6,7 @@ import { SearchScope, searchScopeOptions } from '~/logic/HTTPArchive/SearchScope
 import Button from '~/components/common/Button';
 import InterceptorButton from '~/components/Interceptor';
 import SettingsButton from '~/components/common/SettingsButton';
+import ViewSwitcher from '~/components/Views/ViewSwitcher/ViewSwitcher';
 import Input, { Type } from '~/components/common/Input';
 import Select from '~/components/common/Select';
 import Icon, { IconType } from '~/components/common/Icon';
@@ -164,6 +165,7 @@ const Toolbar = () => {
         />
       </div>
       <div className={styles.toolbarSection}>
+        <ViewSwitcher />
         <InterceptorButton />
         <SettingsButton />
       </div>

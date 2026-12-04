@@ -1,0 +1,409 @@
+@use '../../common/variables';
+
+// Never more than half the panel, so the lanes always keep room.
+$labelWidth: min(var(--lane-label, 200px), 50%);
+
+.timeline {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.overviewRow,
+.rulerRow,
+.lane {
+  display: grid;
+  grid-template-columns: $labelWidth minmax(0, 1fr);
+}
+
+// A 7px grab strip over the label column's right border, the full height of
+// the lanes - the same affordance as the table's column dividers.
+.labelResizer {
+  position: absolute;
+  top: 0;
+  bottom: 24px;
+  left: calc(#{$labelWidth} - 3px);
+  z-index: 4;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 1px;
+    content: '';
+    transition: background-color 0.12s;
+  }
+
+  &:hover::after,
+  &:focus-visible::after,
+  &.isDragging::after {
+    left: 2px;
+    width: 2px;
+    background: variables.$accent;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.overviewRow {
+  flex: none;
+  height: 56px;
+  border-bottom: 1px solid variables.$borderColor;
+  background: variables.$surface;
+}
+
+.overviewLabel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 0 12px;
+  border-right: 1px solid variables.$borderColor;
+}
+
+.caption {
+  color: variables.$dimColor;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rangeText {
+  color: variables.$highLightedColor;
+  font-family: variables.$fontMono;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.reset {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: variables.$accentText;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.overview {
+  position: relative;
+  margin: 8px 14px;
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+    outline-offset: 2px;
+  }
+}
+
+.density {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.densityBar {
+  flex: 1 1 0;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--jr-accent) 55%, transparent);
+
+  &.hasError {
+    background: variables.$error;
+  }
+}
+
+.brush {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border: 1px solid variables.$accent;
+  border-radius: 6px;
+  background: variables.$accentSoft;
+  pointer-events: none;
+}
+
+.overviewHint {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: variables.$dimColor;
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.rulerRow {
+  flex: none;
+  height: 22px;
+  border-bottom: 1px solid variables.$borderColor;
+}
+
+.rulerSpacer {
+  border-right: 1px solid variables.$borderColor;
+}
+
+.ruler {
+  position: relative;
+  margin: 0 14px;
+}
+
+.rulerTick {
+  position: absolute;
+  top: 5px;
+  color: variables.$dimColor;
+  font-family: variables.$fontMono;
+  font-size: 10px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.lanesScroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+// While a call is selected the lanes are sized by the drag alone. Letting
+// flex grow or shrink them too put the divider somewhere other than under the
+// pointer, and re-resizable then measured the next step from that wrong size,
+// so the divider jumped.
+.lanesResizable {
+  position: relative;
+  flex: none;
+  min-height: 0;
+}
+
+// The handle is absolutely positioned in the resizable box; were that box the
+// scroller, the handle would scroll away with the lanes.
+.lanesInner {
+  height: 100%;
+  overflow: auto;
+}
+
+.lanesHandle {
+  // Above the selection header, which follows it and would cover its lower half.
+  z-index: 3;
+}
+
+.lanesHandle::after {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  left: 0;
+  height: 2px;
+  content: '';
+}
+
+.lanesHandle:hover::after {
+  background: variables.$accent;
+}
+
+.lanes {
+  padding-bottom: 8px;
+}
+
+.sectionTitle {
+  padding: 10px 12px 4px;
+  color: variables.$dimColor;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sectionHeading {
+  padding: 8px 8px 2px;
+}
+
+.groupHeading {
+  height: 24px;
+}
+
+.lane {
+  height: 26px;
+
+  &:hover {
+    background: variables.$hoverBackground;
+  }
+
+  &.isActive {
+    background: variables.$accentSoft;
+  }
+}
+
+.laneLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1px solid variables.$borderColor;
+  background: none;
+  color: variables.$color;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: variables.$highLightedColor;
+  }
+
+  &.hasError .laneMethod {
+    color: variables.$error;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+    outline-offset: -2px;
+  }
+}
+
+.laneMethod {
+  overflow: hidden;
+  font-family: variables.$fontMono;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.laneMeta {
+  flex: none;
+  margin-left: auto;
+  color: variables.$dimColor;
+  font-family: variables.$fontMono;
+  font-size: 10.5px;
+
+  @include variables.narrowLayout {
+    display: none;
+  }
+}
+
+.track {
+  position: relative;
+  margin: 0 14px;
+  overflow: hidden;
+}
+
+.gridLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: variables.$borderColor;
+}
+
+.toneOk,
+.tonePending,
+.toneServer {
+  --tone: var(--jr-accent);
+}
+
+.toneError {
+  --tone: var(--jr-red);
+}
+
+.toneMock,
+.toneSlow {
+  --tone: var(--jr-amber);
+}
+
+.toneWebsocket {
+  --tone: var(--jr-green);
+}
+
+.bar,
+.tick {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: var(--tone);
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$highLightedColor;
+    outline-offset: 2px;
+  }
+
+  &.isSelected {
+    box-shadow:
+      0 0 0 2px variables.$background,
+      0 0 0 4px variables.$highLightedColor;
+  }
+}
+
+.bar {
+  top: 8px;
+  height: 10px;
+  border-radius: 4px;
+
+  &.isPending {
+    opacity: 0.6;
+  }
+}
+
+// Declared after .bar: both are buttons at the same specificity.
+.tick {
+  top: 5px;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  transform: translateX(-1.5px);
+}
+
+.selection {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid variables.$borderStrongColor;
+}
+
+.selectionHeader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid variables.$borderColor;
+  background: variables.$surface;
+}
+
+.selectionMethod {
+  flex: none;
+  color: variables.$highLightedColor;
+  font-family: variables.$fontMono;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.selectionTiming {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 8px;
+}

@@ -5,11 +5,17 @@ import { useRequestContext } from '~/logic/HTTPArchive/HttpArchiveContext';
 import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
 import { useCacheContext } from '~/logic/CacheContext/CacheContext';
 import { ViewMode } from '~/logic/SettingsContext/ViewMode';
+import { ListView } from '~/logic/SettingsContext/ListView';
 import useEffectiveViewMode from '~/logic/common/useEffectiveViewMode';
 import RequestList from '~/components/RequestList';
 import RequestDetail from '~/components/RequestDetail';
 import Toolbar from '~/components/Toolbar';
 import Header from '~/components/common/Header';
+import InspectorView from '~/components/Views/Inspector/InspectorView';
+import ConversationView from '~/components/Views/Conversation/ConversationView';
+import TimelineView from '~/components/Views/Timeline/TimelineView';
+import CommandPalette from '~/components/Views/CommandPalette/CommandPalette';
+import InspectorOffer from '~/components/Views/InspectorOffer/InspectorOffer';
 import ZeroCase from './ZeroCase';
 import DrillDownNav from './DrillDownNav';
 import styles from './layout.scss';
@@ -20,10 +26,13 @@ const Layout = () => {
   const layoutRef = useRef<HTMLDivElement>(null);
   const { selected, requests, serverRequestsCount, clearSelection } = useRequestContext();
   const hasRows = !!requests.length || !!serverRequestsCount;
-  const { isDarkTheme } = useSettingsContext();
+  const { isDarkTheme, listView } = useSettingsContext();
+  const isTable = listView === ListView.Table;
   const { drawerWidth, updateDrawerWidth } = useCacheContext();
   const viewMode = useEffectiveViewMode();
   const isOverlay = viewMode === ViewMode.Drawer || viewMode === ViewMode.DrillDown;
+  // Every in-place style closes on Escape, like the table's overlay layouts.
+  const closesOnEscape = isTable ? isOverlay : true;
 
   useEffect(() => {
     const body = document.getElementsByTagName('body')[0];
@@ -35,7 +44,7 @@ const Layout = () => {
   }, [isDarkTheme]);
 
   useEffect(() => {
-    if (!isOverlay || !selected) {
+    if (!closesOnEscape || !selected) {
       return undefined;
     }
 
@@ -51,7 +60,7 @@ const Layout = () => {
     document.addEventListener('keydown', handleKeyDown);
 
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOverlay, selected]);
+  }, [closesOnEscape, selected]);
 
   const handleDrawerResizeStop: ResizeCallback = (event, direction, elementRef) => {
     updateDrawerWidth(elementRef.offsetWidth);
@@ -121,13 +130,18 @@ const Layout = () => {
       <Header className={styles.toolbarHeader}>
         <Toolbar />
       </Header>
+      <InspectorOffer />
+      <CommandPalette />
       <div
         className={cn(styles.layoutContainer, {
-          [styles.isStacked]: viewMode === ViewMode.Stacked
+          [styles.isStacked]: isTable && viewMode === ViewMode.Stacked
         })}
       >
         {!hasRows && <ZeroCase />}
-        {hasRows && (
+        {hasRows && listView === ListView.Inspector && <InspectorView />}
+        {hasRows && listView === ListView.Conversation && <ConversationView />}
+        {hasRows && listView === ListView.Timeline && <TimelineView />}
+        {hasRows && isTable && (
           <>
             <RequestList
               className={cn(styles.leftSideContainer, {

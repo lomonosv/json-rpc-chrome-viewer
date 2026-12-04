@@ -1,0 +1,68 @@
+@use '../../common/variables';
+
+.offer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 12px;
+  border-bottom: 1px solid variables.$borderColor;
+  background: variables.$accentSoft;
+  color: variables.$color;
+
+  @include variables.motion {
+    animation: offer-in 0.3s variables.$easeOut;
+  }
+
+  @include variables.narrowLayout {
+    flex-wrap: wrap;
+  }
+}
+
+@keyframes offer-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// Doubled to beat Icon's own size in another stylesheet.
+.icon.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: variables.$accentText;
+}
+
+.text {
+  flex: 1 1 260px;
+  margin: 0;
+  line-height: 1.45;
+
+  strong {
+    color: variables.$highLightedColor;
+  }
+}
+
+.kbd {
+  padding: 0 4px;
+  border: 1px solid variables.$borderStrongColor;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: variables.$surfaceRaised;
+  font-family: variables.$fontMono;
+  font-size: 10.5px;
+}
+
+.primary {
+  @include variables.primaryButton;
+
+  height: 26px;
+}
+
+.secondary {
+  @include variables.secondaryButton;
+
+  height: 26px;
+}
