@@ -268,7 +268,7 @@ const Settings = ({ onClose }: IComponentProps) => {
                   <SettingsCard title="General">
                     <Input
                       name="preserveLog"
-                      label="Preserve log"
+                      label="Keep log"
                       wrapperClassName={styles.checkboxRow}
                       type={Type.Checkbox}
                       checked={preserveLog}
@@ -294,7 +294,7 @@ const Settings = ({ onClose }: IComponentProps) => {
                     />
                     <Input
                       name="includeWebsocketLogs"
-                      label="Include Websocket logs"
+                      label="Include WebSocket logs"
                       wrapperClassName={styles.checkboxRow}
                       type={Type.Checkbox}
                       checked={includeWebsocketLogs}
@@ -404,7 +404,7 @@ const Settings = ({ onClose }: IComponentProps) => {
                       />
                       <Input
                         name="showWebsocketBadge"
-                        label="Websocket badge"
+                        label="WebSocket badge"
                         title={urlDependentTitle}
                         wrapperClassName={styles.checkboxRow}
                         type={Type.Checkbox}
@@ -498,7 +498,7 @@ const Settings = ({ onClose }: IComponentProps) => {
                       onChange={handleShowCollapsedPreviewChange}
                     />
                   </SettingsCard>
-                  <SettingsCard title="Websocket messages">
+                  <SettingsCard title="WebSocket messages">
                     <label className={styles.field} htmlFor="settings-expandedWebsocketTreeState">
                       <span className={styles.fieldLabel}>Open state</span>
                       <Select<ExpandTreeState>

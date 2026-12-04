@@ -13,7 +13,7 @@ export default function Home() {
       <StructuredData />
       <PageBackground />
       <Nav />
-      <main>
+      <main id="main">
         <Hero />
         <Features />
         <GetStarted />

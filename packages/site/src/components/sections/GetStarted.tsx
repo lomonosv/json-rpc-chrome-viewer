@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Code from '~/components/ui/Code';
 import Icon from '~/components/ui/Icon';
+import SectionHeading from '~/components/ui/SectionHeading';
 import { chromeWebStoreUrl, newTabProps, serverCaptureDocsUrl, serverLoggerNpmUrl } from '~/lib/links';
 import styles from './getStarted.module.css';
 
@@ -25,10 +26,15 @@ export default function GetStarted() {
   };
 
   return (
-    <section id="start" className={styles.section}>
+    <section id="start" className="section" aria-labelledby="start-title">
       <div className={`container ${styles.layout}`}>
         <div>
-          <h2 className={styles.heading}>Get started</h2>
+          <SectionHeading
+            id="start-title"
+            eyebrow="Install"
+            title="Get started"
+            lead="Under a minute, nothing to configure."
+          />
           <ol className={styles.steps}>
             <li>
               <a href={chromeWebStoreUrl} {...newTabProps}>
@@ -60,9 +66,19 @@ export default function GetStarted() {
           <div className={styles.install}>
             <span className={styles.prompt}>$</span>
             <code>{installCommand}</code>
-            <button type="button" onClick={copy} className={styles.copy} aria-label="Copy install command">
+            <button
+              type="button"
+              onClick={copy}
+              className={styles.copy}
+              data-copied={isCopied || undefined}
+              aria-label="Copy install command"
+              title="Copy"
+            >
               <Icon name={isCopied ? 'check' : 'copy'} size={15} />
             </button>
+            <span className="visually-hidden" role="status">
+              {isCopied ? 'Copied to clipboard' : ''}
+            </span>
           </div>
           <Code className={styles.code} language="ts" source={proxySource} />
           <p className={styles.note}>

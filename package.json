@@ -39,10 +39,10 @@
   "homepage": "https://json-rpc-chrome-viewer.lomonos.com.ua/",
   "devDependencies": {
     "@release-it/bumper": "^8.0.1",
-    "nx": "^24.0.2",
-    "oxfmt": "^0.75.0",
-    "oxlint": "^1.90.0",
-    "oxlint-tsgolint": "^7.0.2005",
-    "release-it": "^21.1.1"
+    "nx": "^24.1.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "release-it": "^21.1.3"
   }
 }

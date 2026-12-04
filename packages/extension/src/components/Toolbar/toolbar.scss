@@ -39,9 +39,27 @@
   margin-right: 10px;
 }
 
+// A magnifier drawn through a mask, so it takes the token colour in both themes.
+$searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Zm3.6-1.4L14 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+
 .filterWrapper {
   flex: 0 1 190px;
   min-width: 130px;
+
+  &::before {
+    position: absolute;
+    left: 17px;
+    width: 12px;
+    height: 12px;
+    background: variables.$dimColor;
+    content: '';
+    mask: $searchGlyph center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  &:focus-within::before {
+    background: variables.$accent;
+  }
 }
 
 .filter {
@@ -52,7 +70,7 @@
   box-sizing: border-box;
   margin-left: 10px;
   margin-right: 10px;
-  padding: 0 24px 0 8px;
+  padding: 0 24px 0 25px;
   vertical-align: middle;
 }
 
@@ -72,13 +90,22 @@
   justify-content: center;
   width: 14px;
   height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: variables.$dimColor;
   fill: variables.$background;
   font-size: 14px;
+  cursor: pointer;
 
   &:hover {
     background: variables.$mutedColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+    outline-offset: 1px;
   }
 }
 
@@ -89,7 +116,80 @@
 }
 
 .settingsItemWrapper:not(:last-child) {
-  margin-right: 10px;
+  margin-right: 6px;
+}
+
+// Toolbar toggles are filter chips: the checkbox stays in the DOM (keyboard,
+// screen readers, the fit measurement) and the pill around its label is what
+// paints. The dot carries the state too, so it is not told by colour alone.
+// Doubled to out-rank Input's own checkbox rules in another stylesheet.
+.toggleChip.toggleChip {
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 8px 0 7px;
+  border: 1px solid variables.$borderColor;
+  border-radius: 999px;
+  background: variables.$surfaceRaised;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+
+  > input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 0;
+    color: variables.$mutedColor;
+    font-weight: 500;
+    line-height: 1;
+
+    &::before {
+      box-sizing: border-box;
+      width: 7px;
+      height: 7px;
+      border: 1.5px solid currentcolor;
+      border-radius: 50%;
+      content: '';
+      transition:
+        background-color 0.12s,
+        border-color 0.12s;
+    }
+  }
+
+  &:hover {
+    border-color: variables.$borderStrongColor;
+
+    > span {
+      color: variables.$highLightedColor;
+    }
+  }
+
+  &:has(input:checked) {
+    border-color: color-mix(in srgb, var(--jr-accent) 45%, transparent);
+    background: variables.$accentSoft;
+
+    > span {
+      color: variables.$accentText;
+
+      &::before {
+        border-color: variables.$accent;
+        background: variables.$accent;
+      }
+    }
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid variables.$accent;
+    outline-offset: 1px;
+  }
 }
 
 .searchScope,

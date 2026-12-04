@@ -12,6 +12,7 @@
      amber is MOCK, red is error. */
   --accent: #4f8cff;
   --accent-soft: rgb(79 140 255 / 16%);
+  --accent-text: #8fb6ff;
   --cyan: #22d3ee;
   --amber: #ffb020;
   --red: #ff5c6c;
@@ -24,6 +25,10 @@
   --phase-download: #22d3ee;
 
   --radius: 16px;
+  --radius-card: 14px;
+  --card-bg: rgb(12 14 21 / 72%);
+  --section-space: clamp(56px, 8vw, 88px);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --content-width: 1180px;
   --gutter: clamp(16px, 4vw, 32px);
 
@@ -37,6 +42,9 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 80px;
+  /* Lets <details> and other blocks animate to and from height: auto. */
+  interpolate-size: allow-keywords;
+  text-size-adjust: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -73,6 +81,40 @@ kbd {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* Every section shares one vertical rhythm. */
+.section {
+  padding: var(--section-space) 0 0;
+}
+
+/* Hidden until focused: the first Tab stop jumps past the nav. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--background);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  translate: 0 -200%;
+}
+
+.skip-link:focus-visible {
+  translate: 0 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .container {

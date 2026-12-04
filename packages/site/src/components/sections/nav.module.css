@@ -59,7 +59,11 @@
 }
 
 .iconLink {
-  display: flex;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   color: var(--text-muted);
   transition: color 0.2s;
 }
@@ -84,7 +88,12 @@
 
 .install:hover {
   box-shadow: 0 0 24px rgb(255 255 255 / 25%);
-  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .install:hover {
+    transform: translateY(-1px);
+  }
 }
 
 @media (width <= 860px) {

@@ -9,10 +9,12 @@ interface IComponentProps {
   title?: string;
 }
 
+// A real <button>: focusable, reachable by Tab and activated by Enter/Space.
+// It was an <a> without href, which none of that applies to.
 const Button = ({ children, onClick, className, title }: IComponentProps) => (
-  <a className={cn(styles.button, className)} onClick={onClick} title={title}>
+  <button type="button" className={cn(styles.button, className)} onClick={onClick} title={title}>
     {children}
-  </a>
+  </button>
 );
 
 export default Button;

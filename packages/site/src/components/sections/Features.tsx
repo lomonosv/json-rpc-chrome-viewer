@@ -1,4 +1,5 @@
 import Icon, { type IconName } from '~/components/ui/Icon';
+import SectionHeading from '~/components/ui/SectionHeading';
 import styles from './features.module.css';
 
 interface IFeature {
@@ -45,13 +46,18 @@ const features: IFeature[] = [
 
 export default function Features() {
   return (
-    <section id="features" className={styles.section}>
+    <section id="features" className="section" aria-labelledby="features-title">
       <div className="container">
-        <h2 className={styles.heading}>What it does</h2>
+        <SectionHeading
+          id="features-title"
+          eyebrow="Features"
+          title="What it does"
+          lead="The Network panel, read by JSON-RPC method instead of by URL — plus mocks and server-side calls."
+        />
         <ul className={styles.grid}>
           {features.map((feature) => (
             <li key={feature.title} className={styles.item}>
-              <span className={styles.icon}>
+              <span className={styles.icon} aria-hidden="true">
                 <Icon name={feature.icon} size={18} />
               </span>
               <div>

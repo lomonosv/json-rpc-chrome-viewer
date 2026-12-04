@@ -1,7 +1,22 @@
 @use '../variables';
 
-.button {
+// The reset sits at zero specificity so any component class styling a Button
+// wins whatever the bundle order; author styles still beat the UA's.
+:where(.button) {
   display: inline-block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: variables.$radiusSmall;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+
+.button {
   color: variables.$mutedColor;
   fill: variables.$mutedColor;
   transition:
@@ -11,5 +26,10 @@
   &:hover {
     color: variables.$highLightedColor;
     fill: variables.$highLightedColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+    outline-offset: 2px;
   }
 }

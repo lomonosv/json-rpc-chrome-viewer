@@ -1,14 +1,3 @@
-.section {
-  padding: 48px 0;
-}
-
-.heading {
-  margin: 0 0 20px;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
 .list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -18,9 +7,35 @@
 
 .item {
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: rgb(12 14 21 / 72%);
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
   backdrop-filter: blur(6px);
+  transition: border-color 0.25s var(--ease-out);
+}
+
+.item[open],
+.item:has(.question:hover) {
+  border-color: var(--border-strong);
+}
+
+/* Opens smoothly where supported (interpolate-size is set on html); elsewhere
+   it simply snaps open, as <details> always did. */
+.item::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 0.3s var(--ease-out),
+    content-visibility 0.3s allow-discrete;
+}
+
+.item[open]::details-content {
+  block-size: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item::details-content {
+    transition: none;
+  }
 }
 
 .question {
@@ -33,6 +48,7 @@
   font-size: 15px;
   font-weight: 600;
   list-style: none;
+  border-radius: inherit;
 }
 
 .question::-webkit-details-marker {
@@ -40,16 +56,32 @@
 }
 
 .question::after {
-  content: '+';
+  display: grid;
   flex: none;
-  color: var(--text-dim);
-  font-size: 18px;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text-muted);
+  content: '+';
+  font-size: 16px;
   font-weight: 400;
-  transition: rotate 0.2s;
+  line-height: 1;
+  transition:
+    rotate 0.25s var(--ease-out),
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.question:hover::after {
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 .item[open] .question::after {
   rotate: 45deg;
+  color: var(--accent-text);
 }
 
 .answer {
@@ -57,7 +89,8 @@
   padding: 0 18px 16px;
   color: var(--text-muted);
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 1.6;
+  text-wrap: pretty;
 }
 
 @media (width <= 700px) {

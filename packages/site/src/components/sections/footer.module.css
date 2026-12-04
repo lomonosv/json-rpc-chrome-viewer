@@ -1,5 +1,5 @@
 .footer {
-  margin-top: 24px;
+  margin-top: var(--section-space);
   padding: 24px 0 32px;
   border-top: 1px solid var(--border);
   color: var(--text-dim);
@@ -14,6 +14,26 @@
   gap: 12px 24px;
 }
 
+.about {
+  display: grid;
+  gap: 6px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.logo {
+  border-radius: 5px;
+  background: #fff;
+  padding: 1px;
+}
+
 .privacy {
   margin: 0;
 }
@@ -25,6 +45,7 @@
 }
 
 .links a {
+  padding: 4px 0;
   text-decoration: none;
   transition: color 0.2s;
 }

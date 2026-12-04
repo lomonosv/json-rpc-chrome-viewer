@@ -14,6 +14,9 @@ module.exports = {
     'selector-class-pattern': null,
     'no-descending-specificity': null,
     'media-query-no-invalid': null,
+    // Like the one above: stylelint-config-standard 41 enables it, and it cannot
+    // parse Sass variables (`$accent`, `variables.$x`) inside a value.
+    'value-no-invalid': null,
     'import-notation': 'string',
     // Sass-aware variant: the core rule cannot parse values with Sass variables.
     'declaration-property-value-no-unknown': null,

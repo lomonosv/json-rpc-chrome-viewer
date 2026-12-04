@@ -1,12 +1,13 @@
+import SectionHeading from '~/components/ui/SectionHeading';
 import { faq } from '~/lib/faq';
 import styles from './faq.module.css';
 
 // Collapsed answers keep the page compact; they are in the HTML either way.
 export default function Faq() {
   return (
-    <section id="faq" className={styles.section}>
+    <section id="faq" className="section" aria-labelledby="faq-title">
       <div className="container">
-        <h2 className={styles.heading}>Questions</h2>
+        <SectionHeading id="faq-title" eyebrow="FAQ" title="Questions" />
         <div className={styles.list}>
           {faq.map((item) => (
             <details key={item.question} className={styles.item}>

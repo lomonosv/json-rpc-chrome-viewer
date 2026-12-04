@@ -46,7 +46,7 @@ const MessageInfo = ({ isClosable = true }: IComponentProps) => {
             expandedState={expandTreeStateValue}
             onChangeState={setExpandTreeStateValue}
           />
-          <span>Websocket Message</span>
+          <span>WebSocket message</span>
         </div>
         <CopyButton text={JSON.stringify(json, null, 2)} />
       </Header>

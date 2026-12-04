@@ -87,7 +87,12 @@ $noGlow: inset 0 0 0 0 transparent;
     background-color: variables.$hoverBackground;
   }
 
-  &:hover .rowActions {
+  // The selected row keeps its actions out, so they are reachable by Tab after
+  // ↑/↓ — hidden ones (display: none) cannot take focus.
+  &:hover .rowActions,
+  &:focus-within .rowActions,
+  &.isSelected .rowActions,
+  &.isAccordionSelected .rowActions {
     display: inline-flex;
   }
 }

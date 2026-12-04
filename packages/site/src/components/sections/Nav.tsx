@@ -27,7 +27,7 @@ export default function Nav() {
           ))}
         </nav>
         <div className={styles.actions}>
-          <a href={githubUrl} className={styles.iconLink} aria-label="GitHub repository">
+          <a href={githubUrl} {...newTabProps} className={styles.iconLink} aria-label="GitHub repository">
             <Icon name="github" size={19} />
           </a>
           <a href={chromeWebStoreUrl} {...newTabProps} className={styles.install}>

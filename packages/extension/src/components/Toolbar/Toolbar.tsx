@@ -75,7 +75,7 @@ const Toolbar = () => {
   }, []);
 
   const getOptionalClassName = (index: number) =>
-    cn(styles.settingsItemWrapper, {
+    cn(styles.settingsItemWrapper, styles.toggleChip, {
       [styles.isOverflowing]: index >= visibleOptionalCount
     });
 
@@ -94,9 +94,15 @@ const Toolbar = () => {
           value={filter}
           onChange={handleFilterChange}
           clearComponent={
-            <div className={styles.filterClearIconWrapper} onClick={() => setFilter('')}>
+            <button
+              type="button"
+              className={styles.filterClearIconWrapper}
+              title="Clear filter"
+              aria-label="Clear filter"
+              onClick={() => setFilter('')}
+            >
               <Icon className={styles.filterClearIcon} type={IconType.Close} />
-            </div>
+            </button>
           }
         />
         <Select
@@ -111,7 +117,7 @@ const Toolbar = () => {
           name="caseSensitiveSearch"
           label="Aa"
           title="Match case"
-          wrapperClassName={styles.settingsItemWrapper}
+          wrapperClassName={cn(styles.settingsItemWrapper, styles.toggleChip)}
           type={Type.Checkbox}
           checked={caseSensitiveSearch}
           onChange={handleCaseSensitiveSearchChange}
@@ -119,7 +125,8 @@ const Toolbar = () => {
         <Input
           name="preserveLog"
           ref={preserveLogRef}
-          label="Preserve log"
+          label="Keep log"
+          title="Keep the list across page navigations"
           wrapperClassName={getOptionalClassName(0)}
           type={Type.Checkbox}
           checked={preserveLog}
@@ -128,7 +135,8 @@ const Toolbar = () => {
         <Input
           name="includeJsonRpcLogs"
           ref={includeJsonRpcLogsRef}
-          label="Include JSON-RPC Logs"
+          label="JSON-RPC"
+          title="Include JSON-RPC calls made over HTTP"
           wrapperClassName={getOptionalClassName(1)}
           type={Type.Checkbox}
           checked={includeJsonRpcLogs}
@@ -137,7 +145,8 @@ const Toolbar = () => {
         <Input
           name="includeWebsocketLogs"
           ref={includeWebsocketLogsRef}
-          label="Include Websocket Logs"
+          label="WebSocket"
+          title="Include JSON-RPC messages sent over WebSocket"
           wrapperClassName={getOptionalClassName(2)}
           type={Type.Checkbox}
           checked={includeWebsocketLogs}
@@ -146,8 +155,8 @@ const Toolbar = () => {
         <Input
           name="includeServerLogs"
           ref={includeServerLogsRef}
-          label="Include Server Logs"
-          title={`JSON-RPC calls your server made. Requires ${serverLoggerPackageName} in your app.`}
+          label="Server"
+          title={`Include JSON-RPC calls your server made. Requires ${serverLoggerPackageName} in your app.`}
           wrapperClassName={getOptionalClassName(3)}
           type={Type.Checkbox}
           checked={includeServerLogs}
