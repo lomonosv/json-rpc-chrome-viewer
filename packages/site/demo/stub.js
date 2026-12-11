@@ -42,13 +42,11 @@ window.process = { env: {} };
   });
 
   // Settings live in memory for the visit, seeded so the demo shows everything.
-  // `?view=` picks the list style; the Inspector offer is answered up front so
-  // the hero does not open on a banner.
+  // `?view=` picks the list style.
   const storage = {
     settings_includeWebsocketLogs: true,
     settings_serverGroupState: 'expanded',
     settings_listView: params.get('view') || 'table',
-    settings_inspectorOfferDone: !params.has('offer'),
     // `?rules` seeds the Response Interceptor with a few example rules.
     ...(params.has('rules') && {
       interceptor_enabled: true,

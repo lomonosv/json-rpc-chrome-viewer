@@ -15,7 +15,6 @@ import InspectorView from '~/components/Views/Inspector/InspectorView';
 import ConversationView from '~/components/Views/Conversation/ConversationView';
 import TimelineView from '~/components/Views/Timeline/TimelineView';
 import CommandPalette from '~/components/Views/CommandPalette/CommandPalette';
-import InspectorOffer from '~/components/Views/InspectorOffer/InspectorOffer';
 import ZeroCase from './ZeroCase';
 import DrillDownNav from './DrillDownNav';
 import styles from './layout.scss';
@@ -130,7 +129,6 @@ const Layout = () => {
       <Header className={styles.toolbarHeader}>
         <Toolbar />
       </Header>
-      <InspectorOffer />
       <CommandPalette />
       <div
         className={cn(styles.layoutContainer, {

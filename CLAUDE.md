@@ -184,7 +184,7 @@ When `isAccordionView && selected?.uuid === item.uuid`, `RequestList` renders `R
 
 ### List styles
 
-`ListView` (`settings_listView`, `logic/SettingsContext/ListView.ts`) is **how calls are presented**, and sits above `ViewMode`, which is **where the detail goes**: Table is the original list and the only style the six view modes apply to. The other three live in `src/components/Views/` and open the selected call themselves:
+`ListView` (`settings_listView`, `logic/SettingsContext/ListView.ts`) is **how calls are presented**, and sits above `ViewMode`, which is **where the detail goes**: Table is the original list and the default (nobody's panel changes under them; the other styles are one click away in the switcher), and the only style the six view modes apply to. The other three live in `src/components/Views/` and open the selected call themselves:
 
 - **Inspector** - dense one-line rows (tone dot, method, host, a mini bar on the shared timeline, time, size); the selected row becomes a card with badges, status, error, `CallActions`, a `TimingRibbon` and the detail.
 - **Conversation** - each call as a request bubble, a latency bar on one scale (the slowest finished call in view) and a reply bubble. An outgoing websocket frame is a request alone, an incoming one a reply alone; an incoming frame carrying a `method` is a **push**.
@@ -200,11 +200,9 @@ What keeps them coherent with the table, and must stay so:
 - Timeline's ruler fits its tick count to its measured width (`tickLabelWidth` per label), and the selected call's header puts the timing ribbon on a line of its own - squeezed beside the actions on a narrow panel it wrapped into a column over the buttons.
 - On a narrow panel the toolbar's style segment hides and the palette button stays, so the gear never leaves the screen.
 
-**The Inspector is offered, not imposed.** Table stays the default; `InspectorOffer` shows a banner under the toolbar until it is answered (`settings_inspectorOfferDone`), and picking any style by any route answers it. `isInspectorOfferVisible` waits for storage to load, or it would flash for someone who already dismissed it. The banner sits in the layout's flow, which is why `.layoutContainer` is `flex-basis: 0; min-height: 0` - the calc height alone would push the list off the bottom.
-
 **The command palette** (`Views/CommandPalette`, Cmd/Ctrl+K or the toolbar button) works in every style: jump to the latest call of a method, switch style, flip the include toggles and Keep log, mock/copy/close the selected call, open the Interceptor or Settings, clear. Its keydown handler stops propagation, or the list's ↑/↓ and the layouts' Escape (both on `document`) would act too. It and Settings are opened through `logic/common/panelEvents.ts` - window events inside the panel's own frame - rather than a new context, since the provider order is load-bearing.
 
-The site's demo takes `?view=<style>`, `?offer` (show the banner), `?rules` (example interceptor rules) and `?http502` (a call a gateway answers with an HTML 502) in `demo/stub.js`; the hero passes neither, so it opens on the Table without the banner.
+The site's demo takes `?view=<style>`, `?rules` (example interceptor rules) and `?http502` (a call a gateway answers with an HTML 502) in `demo/stub.js`; the hero passes neither, so it opens on the Table without the banner.
 
 ### Server calls group
 
