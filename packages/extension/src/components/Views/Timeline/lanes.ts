@@ -65,9 +65,10 @@ export const getSections = (rows: IListRow[]): ITimelineSection[] => {
 
 const niceSteps = [1, 2, 5, 10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000];
 
-export const getTicks = (from: number, to: number, origin: number): { at: number; label: string }[] => {
+// `maxTicks` comes from the ruler's measured width, so labels never collide.
+export const getTicks = (from: number, to: number, origin: number, maxTicks = 8): { at: number; label: string }[] => {
   const span = Math.max(to - from, 1);
-  const step = niceSteps.find((candidate) => span / candidate <= 8) ?? 300000;
+  const step = niceSteps.find((candidate) => span / candidate <= maxTicks) ?? 300000;
   const ticks: { at: number; label: string }[] = [];
   const first = Math.ceil((from - origin) / step) * step;
 

@@ -16,7 +16,8 @@ import {
   Slowness,
   formatSize,
   getErrorSummary,
-  getRequestError,
+  getCallFailure,
+  isHttpFailure,
   getSlowness,
   getStatusTone
 } from '~/logic/HTTPArchive/summary';
@@ -56,7 +57,9 @@ const Request = ({ item, timeline, now, revealIndex }: IComponentProps) => {
   const isReplayable = !item.isWebSocket && !item.isPending && !item.isServerSide;
   const isAccordionSelected = isAccordionView && isSelected;
   const isRevealing = typeof revealIndex === 'number';
-  const requestError = getRequestError(item);
+  const requestError = getCallFailure(item);
+  // A failed transport is an error, not merely an unparsed body.
+  const isFailedHttp = isHttpFailure(item);
   // Warning rows already colour their meta cells; two tints would race on source order.
   const slowness = item.isWarning ? Slowness.Normal : getSlowness(item);
   const { EditRequestModal, isEditRequestModalVisible, showEditRequestModal, hideEditRequestModal } =
@@ -141,8 +144,8 @@ const Request = ({ item, timeline, now, revealIndex }: IComponentProps) => {
         [styles.isAccordionSelected]: isAccordionSelected,
         [styles.isDimmed]: isDimmed,
         [styles.isPendingRow]: item.isPending && !isDimmed,
-        [styles.error]: item.isError,
-        [styles.responseNotParsed]: item.isWarning
+        [styles.error]: item.isError || isFailedHttp,
+        [styles.responseNotParsed]: item.isWarning && !isFailedHttp
       })}
       style={
         isRevealing ? { animationDelay: `${Math.min(revealIndex, maxStaggeredRows) * rowStaggerMs}ms` } : undefined

@@ -4,7 +4,7 @@ import { useRequestContext } from '~/logic/HTTPArchive/HttpArchiveContext';
 import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
 import { IRequest } from '~/logic/HTTPArchive/IRequest';
 import { getRequestLabel } from '~/logic/HTTPArchive/filters';
-import { Slowness, formatDuration, getSlowness } from '~/logic/HTTPArchive/summary';
+import { Slowness, formatDuration, getSlowness, isHttpFailureCode } from '~/logic/HTTPArchive/summary';
 import useSearchHighlight, { HighlightName } from '~/logic/common/useSearchHighlight';
 import useNamespaceHighlight from '~/components/RequestList/useNamespaceHighlight';
 import ListSummary from '~/components/RequestList/ListSummary';
@@ -90,7 +90,9 @@ const Turn = ({ item, offset, slowest, now }: ITurnProps) => {
               {getRequestLabel(item)}
             </span>
           )}
-          {!isPush && reply.code && <span className={styles.errorCode}>{reply.code}</span>}
+          {!isPush && reply.code && !isHttpFailureCode(reply.code) && (
+            <span className={styles.errorCode}>{reply.code}</span>
+          )}
           <StatusPill item={item} />
           <span className={styles.replyKind}>{isPush ? 'push' : replyLabels[reply.kind]}</span>
         </span>

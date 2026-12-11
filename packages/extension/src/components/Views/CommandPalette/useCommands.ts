@@ -5,7 +5,7 @@ import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
 import { useInterceptorContext } from '~/logic/Interceptor/InterceptorContext';
 import { ListView, listViewDescriptions, listViewLabels } from '~/logic/SettingsContext/ListView';
 import { getRequestLabel } from '~/logic/HTTPArchive/filters';
-import { getRequestError } from '~/logic/HTTPArchive/summary';
+import { getCallFailure } from '~/logic/HTTPArchive/summary';
 import { IRequest } from '~/logic/HTTPArchive/IRequest';
 import { PanelEvent, emitPanelEvent } from '~/logic/common/panelEvents';
 import { isReplayable } from '../shared/CallActions';
@@ -45,7 +45,7 @@ const useCommands = (): ICommand[] => {
       if (!label) return;
 
       const entry = latest.get(label);
-      const isError = !!getRequestError(request);
+      const isError = !!getCallFailure(request);
 
       latest.set(label, {
         call: !entry || request.startTime >= entry.call.startTime ? request : entry.call,

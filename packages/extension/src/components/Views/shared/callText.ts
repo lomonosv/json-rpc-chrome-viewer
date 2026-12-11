@@ -1,5 +1,5 @@
 import { IRequest, JSONValue } from '~/logic/HTTPArchive/IRequest';
-import { getRequestError } from '~/logic/HTTPArchive/summary';
+import { getCallFailure } from '~/logic/HTTPArchive/summary';
 
 const maxPreviewLength = 180;
 
@@ -49,7 +49,7 @@ export const getReply = (request: IRequest): IReply => {
     return { kind: ReplyKind.Pending, text: 'Waiting for the response…' };
   }
 
-  const error = getRequestError(request);
+  const error = getCallFailure(request);
 
   if (error) {
     return { kind: ReplyKind.Error, text: error.message, code: error.code };

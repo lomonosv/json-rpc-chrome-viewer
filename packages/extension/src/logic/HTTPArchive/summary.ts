@@ -66,8 +66,70 @@ export const getRequestError = (request: IRequest): IRequestError => {
   };
 };
 
-export const getErrorSummary = (request: IRequest): string => {
+const httpStatusTexts: Record<number, string> = {
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'Not Found',
+  405: 'Method Not Allowed',
+  408: 'Request Timeout',
+  413: 'Payload Too Large',
+  429: 'Too Many Requests',
+  500: 'Internal Server Error',
+  501: 'Not Implemented',
+  502: 'Bad Gateway',
+  503: 'Service Unavailable',
+  504: 'Gateway Timeout'
+};
+
+/**
+ * The transport failed, whatever the body says: a 4xx/5xx, or a status of 0
+ * with nothing parsed (a rejected or aborted fetch). Status 0 alone is not
+ * enough - a server-log call that did not report its status arrives as 0 with
+ * a perfectly good result.
+ */
+export const isHttpFailure = (request: IRequest): boolean => {
+  if (request.isWebSocket || request.isPending) {
+    return false;
+  }
+
+  const status = request.response?.status ?? 0;
+
+  return status >= 400 || (status === 0 && !request.responseJSON);
+};
+
+const getPageTitle = (raw: string): string => {
+  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(raw || '')?.[1]?.trim();
+
+  return title && title.length <= 80 ? title : '';
+};
+
+/**
+ * Why a call failed, at either level: its JSON-RPC error first, since that is
+ * the more specific of the two, else the HTTP failure. Every place that colours
+ * or counts a call as failed reads this, so a 502 HTML page and a -32602
+ * cannot be told apart in one view and not in another.
+ */
+export const getCallFailure = (request: IRequest): IRequestError => {
   const error = getRequestError(request);
+
+  if (error || !isHttpFailure(request)) {
+    return error;
+  }
+
+  const status = Math.ceil(request.response.status);
+
+  return {
+    code: status ? `HTTP ${status}` : 'Network',
+    message: status ? httpStatusTexts[status] || getPageTitle(request.rawResponse) || 'Request failed' : 'No response'
+  };
+};
+
+// Beside a status pill the HTTP code would say the same thing twice.
+export const isHttpFailureCode = (code: string): boolean => code.startsWith('HTTP ') || code === 'Network';
+
+export const getErrorSummary = (request: IRequest): string => {
+  const error = getCallFailure(request);
 
   return error ? [error.code, error.message].filter(Boolean).join(' ') : '';
 };
@@ -107,8 +169,9 @@ export const getListSummary = (requests: IRequest[]): IListSummary =>
   requests.reduce(
     (acc, request) => ({
       count: acc.count + 1,
-      // Not `isError`: websocket frames never set it, but an error frame is one.
-      errors: acc.errors + (getRequestError(request) ? 1 : 0),
+      // Not `isError`: websocket frames never set it, but an error frame is
+      // one - and neither does a 502, whose HTML body holds no JSON-RPC error.
+      errors: acc.errors + (getCallFailure(request) ? 1 : 0),
       slow: acc.slow + (getSlowness(request) === Slowness.Normal ? 0 : 1),
       size: acc.size + (request.isWebSocket || request.isPending ? 0 : request.response?.content?.size || 0)
     }),

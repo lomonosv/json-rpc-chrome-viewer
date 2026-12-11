@@ -386,10 +386,11 @@ $labelWidth: min(var(--lane-label, 200px), 50%);
 .selectionHeader {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
+  gap: 8px 9px;
   min-height: 40px;
-  padding: 6px 10px 6px 14px;
+  padding: 8px 10px 8px 14px;
   border-bottom: 1px solid variables.$borderColor;
   background: variables.$surface;
 }
@@ -402,8 +403,23 @@ $labelWidth: min(var(--lane-label, 200px), 50%);
   font-weight: 600;
 }
 
+// The ribbon takes its own line under the method and actions: squeezed
+// between them its legend wrapped into a column and ran over the buttons.
 .selectionTiming {
-  flex: 1 1 auto;
+  order: 1;
+  flex: 1 1 100%;
   min-width: 0;
-  padding: 0 8px;
+}
+
+.selectionActions {
+  margin-left: auto;
+}
+
+.selectionFailure {
+  overflow: hidden;
+  color: variables.$error;
+  font-family: variables.$fontMono;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

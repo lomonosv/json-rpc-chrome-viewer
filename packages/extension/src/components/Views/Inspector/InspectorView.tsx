@@ -4,7 +4,7 @@ import { useRequestContext } from '~/logic/HTTPArchive/HttpArchiveContext';
 import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
 import { IRequest } from '~/logic/HTTPArchive/IRequest';
 import { getRequestLabel } from '~/logic/HTTPArchive/filters';
-import { formatDuration, formatSize, getRequestError } from '~/logic/HTTPArchive/summary';
+import { formatDuration, formatSize, getCallFailure, isHttpFailureCode } from '~/logic/HTTPArchive/summary';
 import useSearchHighlight, { HighlightName } from '~/logic/common/useSearchHighlight';
 import useNamespaceHighlight from '~/components/RequestList/useNamespaceHighlight';
 import ListSummary from '~/components/RequestList/ListSummary';
@@ -45,7 +45,7 @@ const InspectorRow = ({ item, timeline, now }: IRowProps) => {
   const { selected, setSelected, clearSelection } = useRequestContext();
   const isSelected = selected?.uuid === item.uuid;
   const tone = getCallTone(item);
-  const error = getRequestError(item);
+  const error = getCallFailure(item);
 
   useEffect(() => {
     if (isSelected) {
@@ -98,7 +98,7 @@ const InspectorRow = ({ item, timeline, now }: IRowProps) => {
         <StatusPill item={item} />
         {error && (
           <span className={styles.errorText}>
-            {error.code && <span className={styles.errorCode}>{error.code}</span>}
+            {error.code && !isHttpFailureCode(error.code) && <span className={styles.errorCode}>{error.code}</span>}
             {error.message}
           </span>
         )}

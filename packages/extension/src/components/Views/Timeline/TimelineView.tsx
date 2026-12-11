@@ -1,11 +1,11 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import cn from 'classnames';
 import { Resizable } from 're-resizable';
 import { useRequestContext } from '~/logic/HTTPArchive/HttpArchiveContext';
 import { defaultTimelineLabelWidth, useCacheContext } from '~/logic/CacheContext/CacheContext';
 import { IRequest } from '~/logic/HTTPArchive/IRequest';
 import { getRequestLabel } from '~/logic/HTTPArchive/filters';
-import { formatDuration, getRequestError } from '~/logic/HTTPArchive/summary';
+import { formatDuration, getCallFailure, isHttpFailureCode } from '~/logic/HTTPArchive/summary';
 import ListSummary from '~/components/RequestList/ListSummary';
 import { getRequestEnd } from '~/components/RequestList/timeline';
 import RequestDetail from '~/components/RequestDetail';
@@ -24,6 +24,8 @@ const minLanesHeight = 120;
 const minLabelWidth = 120;
 const maxLabelWidth = 640;
 const labelKeyStep = 16;
+// Room one tick label needs, "1000 ms" included, plus a gap.
+const tickLabelWidth = 64;
 
 // Half the panel at most, as the CSS min() caps it, so the stored width never
 // runs ahead of what is drawn and a later drag has no dead zone.
@@ -40,6 +42,8 @@ const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
 const TimelineView = () => {
   const overviewRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const rulerRef = useRef<HTMLDivElement>(null);
+  const [rulerWidth, setRulerWidth] = useState<number>(0);
   const lanesRef = useRef<Resizable>(null);
   const { requests, rows, selected, setSelected } = useRequestContext();
   const { stackedListHeight, updateStackedListHeight, timelineLabelWidth, updateTimelineLabelWidth } =
@@ -59,7 +63,24 @@ const TimelineView = () => {
   const viewTo = timeline.start + visible.to * timeline.span;
   const viewSpan = Math.max(viewTo - viewFrom, 1);
   const toPercent = (time: number) => ((time - viewFrom) / viewSpan) * 100;
-  const ticks = useMemo(() => getTicks(viewFrom, viewTo, timeline.start), [viewFrom, viewTo, timeline.start]);
+  const maxTicks = rulerWidth ? Math.max(2, Math.floor(rulerWidth / tickLabelWidth)) : 8;
+  const ticks = useMemo(
+    () => getTicks(viewFrom, viewTo, timeline.start, maxTicks),
+    [viewFrom, viewTo, timeline.start, maxTicks]
+  );
+
+  useLayoutEffect(() => {
+    const ruler = rulerRef.current;
+
+    if (!ruler || typeof ResizeObserver === 'undefined') return undefined;
+
+    const observer = new ResizeObserver(() => setRulerWidth(ruler.clientWidth));
+
+    observer.observe(ruler);
+    setRulerWidth(ruler.clientWidth);
+
+    return () => observer.disconnect();
+  }, []);
 
   const density = useMemo(() => {
     const buckets = Array.from({ length: densityBuckets }, () => ({ count: 0, hasError: false }));
@@ -70,7 +91,7 @@ const TimelineView = () => {
         Math.floor(((request.startTime - timeline.start) / timeline.span) * densityBuckets)
       );
       buckets[index].count += 1;
-      buckets[index].hasError = buckets[index].hasError || !!getRequestError(request);
+      buckets[index].hasError = buckets[index].hasError || !!getCallFailure(request);
     });
 
     const max = Math.max(1, ...buckets.map((bucket) => bucket.count));
@@ -208,7 +229,7 @@ const TimelineView = () => {
     const hasSelected = lane.calls.some((call) => call.uuid === selected?.uuid);
     const timed = lane.calls.filter((call) => !call.isWebSocket && !call.isPending);
     const average = timed.length ? timed.reduce((sum, call) => sum + call.time, 0) / timed.length : 0;
-    const hasError = lane.calls.some((call) => !!getRequestError(call));
+    const hasError = lane.calls.some((call) => !!getCallFailure(call));
 
     return (
       <div key={lane.key} className={cn(styles.lane, { [styles.isActive]: hasSelected })}>
@@ -235,6 +256,7 @@ const TimelineView = () => {
   };
 
   const brush = draft ?? range;
+  const selectedFailure = selected ? getCallFailure(selected) : null;
   const lanes = (
     <div className={styles.lanes}>
       {sections.map((section) =>
@@ -321,7 +343,7 @@ const TimelineView = () => {
       </div>
       <div className={styles.rulerRow} aria-hidden="true">
         <span className={styles.rulerSpacer} />
-        <div className={styles.ruler}>
+        <div ref={rulerRef} className={styles.ruler}>
           {ticks.map((tick) => (
             <span key={tick.at} className={styles.rulerTick} style={{ left: `${toPercent(tick.at)}%` }}>
               {tick.label}
@@ -361,10 +383,19 @@ const TimelineView = () => {
                 {getRequestLabel(selected)}
               </span>
               <StatusPill item={selected} />
+              {selectedFailure && (
+                <span className={styles.selectionFailure}>
+                  {[isHttpFailureCode(selectedFailure.code) ? '' : selectedFailure.code, selectedFailure.message]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              )}
+              <span className={styles.selectionActions}>
+                <CallActions item={selected} />
+              </span>
               <span className={styles.selectionTiming}>
                 <TimingRibbon item={selected} />
               </span>
-              <CallActions item={selected} />
             </div>
             <RequestDetail />
           </div>

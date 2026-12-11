@@ -114,7 +114,9 @@ window.process = { env: {} };
     time,
     timing,
     url = 'https://api.example.com/rpc',
-    size = 1200
+    size = 1200,
+    status = 200,
+    mimeType = 'application/json'
   }) => {
     responses[method] = response;
 
@@ -133,9 +135,9 @@ window.process = { env: {} };
         postData: { mimeType: 'application/json', text: rpc(id, method, params) }
       },
       response: {
-        status: 200,
-        headers: [{ name: 'content-type', value: 'application/json' }],
-        content: { size, mimeType: 'application/json' },
+        status,
+        headers: [{ name: 'content-type', value: mimeType }],
+        content: { size, mimeType },
         bodySize: size,
         _transferSize: size + 320
       },
@@ -272,6 +274,30 @@ window.process = { env: {} };
           response: ok(12, { newCheckout: true, darkLaunch: false })
         })
     },
+    // `?http502` adds a call a gateway answers with an HTML error page - no
+    // JSON-RPC error in the body, so only the HTTP status says it failed.
+    ...(params.has('http502')
+      ? [
+          {
+            at: 2600,
+            http: () =>
+              httpEntry({
+                offset: 2500,
+                method: 'banner.get_banner',
+                id: 13,
+                size: 559,
+                time: 9,
+                status: 502,
+                mimeType: 'text/html',
+                url: 'https://banners.example.com/rpc',
+                params: { slot: 'home' },
+                timing: timings(2, 1, 5, 1),
+                response:
+                  '<html>\n<head><title>502 Bad Gateway</title></head>\n<body>\n<center><h1>502 Bad Gateway</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>\n'
+              })
+          }
+        ]
+      : []),
     ...[2900, 3700].map((at, index) => ({
       at,
       socket: {
