@@ -1,6 +1,6 @@
 {
   "name": "@json-rpc-chrome-viewer/extension",
-  "version": "1.18.1",
+  "version": "1.18.2",
   "private": true,
   "description": "JSON RPC request dev tools",
   "license": "MIT",
