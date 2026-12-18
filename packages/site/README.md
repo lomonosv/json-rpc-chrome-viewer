@@ -19,7 +19,7 @@ plays scripted traffic into the extension's own `packages/extension/build/applic
 `scripts/prepare-demo.mjs` copies into `public/demo/`. Edit the demo traffic in
 `demo/stub.js`.
 
-The Chrome Web Store screenshots are rendered from the same demo:
+The Chrome Web Store screenshots and the 1400x560 promo are rendered from the same demo:
 `pnpm exec nx run site:store-screenshots` writes them to `store/out/`. Their
 headlines and steps are in `scripts/store-screenshots.mjs`.
 

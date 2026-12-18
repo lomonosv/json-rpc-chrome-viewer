@@ -4,8 +4,9 @@
     <meta charset="utf-8" />
     <title>Store screenshot</title>
     <!--
-      One 1280x800 Chrome Web Store screenshot: a headline over the real panel
-      (the site's live demo) framed as a DevTools window. Driven by
+      One Chrome Web Store image: a headline over the real panel (the site's
+      live demo) framed as a DevTools window - 1280x800 screenshots, or with
+      `layout=marquee` the 1400x560 promo, text beside the panel. Driven by
       scripts/store-screenshots.mjs, which passes the copy in the query string.
     -->
     <style>
@@ -51,8 +52,8 @@
 
       html,
       body {
-        width: 1280px;
-        height: 800px;
+        width: 100vw;
+        height: 100vh;
         margin: 0;
         overflow: hidden;
       }
@@ -151,12 +152,61 @@
         width: 100%;
         border: none;
       }
+
+      .intro {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* The 1400x560 promo: text on the left, the panel bleeding off the right. */
+      .isMarquee {
+        flex-direction: row;
+        align-items: stretch;
+        background: radial-gradient(ellipse 60% 80% at 15% 50%, var(--glow), transparent 70%), var(--bg);
+      }
+
+      .isMarquee .intro {
+        width: 520px;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 0 0 0 64px;
+      }
+
+      .isMarquee .pill {
+        margin-top: 0;
+      }
+
+      .isMarquee h1 {
+        font-size: 42px;
+        white-space: nowrap;
+        text-align: left;
+      }
+
+      .isMarquee p {
+        font-size: 17px;
+        line-height: 1.45;
+      }
+
+      /* Taller than the canvas, so it bleeds off the bottom as well as the right. */
+      .isMarquee .window {
+        flex: none;
+        align-self: flex-start;
+        width: 920px;
+        height: 560px;
+        margin: 64px 0 0;
+        border-right: none;
+        border-radius: 12px 0 0;
+      }
     </style>
   </head>
   <body>
-    <div class="pill"><img src="/icon.png" alt="" />JSON-RPC Chrome Viewer</div>
-    <h1 id="title"></h1>
-    <p id="lead"></p>
+    <header class="intro">
+      <div class="pill"><img src="/icon.png" alt="" />JSON-RPC Chrome Viewer</div>
+      <h1 id="title"></h1>
+      <p id="lead"></p>
+    </header>
     <div class="window">
       <div class="tabs">
         <span>Elements</span><span>Console</span><span>Network</span>
@@ -169,6 +219,7 @@
       const isLight = params.get('theme') === 'light';
 
       document.body.classList.toggle('isLight', isLight);
+      document.body.classList.toggle('isMarquee', params.get('layout') === 'marquee');
       document.getElementById('lead').textContent = params.get('lead') || '';
 
       // `title` is plain text; the part named by `accent` is set in the gradient.

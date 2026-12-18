@@ -1,8 +1,10 @@
-// Renders the Chrome Web Store screenshots (1280x800 PNG) from the real panel:
-// store/frame.html puts a headline over the site's live demo (public/demo/,
-// the extension's own bundle) framed as a DevTools window, and headless Chrome
-// drives the panel into each state before capturing it. Rerun it after a UI
-// change and upload the files from store/out/.
+// Renders the Chrome Web Store images from the real panel - five 1280x800
+// screenshots and the 1400x560 promo (`marquee`): store/frame.html puts a
+// headline over the site's live demo (public/demo/, the extension's own
+// bundle) framed as a DevTools window, and headless Chrome drives the panel
+// into each state before capturing it. Captures are 24-bit PNG with no alpha,
+// as the store requires. Rerun it after a UI change and upload the files from
+// store/out/.
 //
 //   pnpm exec nx run site:store-screenshots
 //
@@ -66,6 +68,17 @@ const shots = [
     // The demo's rules include a broken one (to show the warnings), and it opens
     // selected; delete it and show a working rule instead.
     then: `clickText('button', 'Delete'); clickText('button', 'getProfile')`
+  },
+  {
+    file: 'promo-marquee-1400x560.png',
+    size: [1400, 560],
+    layout: 'marquee',
+    title: 'Every JSON-RPC call,\nby method.',
+    accent: 'by method.',
+    lead: 'The JSON-RPC panel for Chrome DevTools.',
+    // Nothing selected, so the whole table shows: tags, errors, waterfall.
+    demo: 'theme=dark',
+    run: `true`
   }
 ];
 
@@ -205,10 +218,21 @@ const { send, close } = await launchChrome();
 
 try {
   await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
 
-  for (const shot of shots) {
+  // `node scripts/store-screenshots.mjs marquee` renders only the files whose name contains it.
+  const only = process.argv[2];
+
+  for (const shot of shots.filter(({ file }) => !only || file.includes(only))) {
+    const [shotWidth, shotHeight] = shot.size || [width, height];
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: shotWidth,
+      height: shotHeight,
+      deviceScaleFactor: 1,
+      mobile: false
+    });
+
     const query = new URLSearchParams({
+      layout: shot.layout || '',
       title: shot.title,
       accent: shot.accent,
       lead: shot.lead,
