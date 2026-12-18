@@ -19,6 +19,10 @@ plays scripted traffic into the extension's own `packages/extension/build/applic
 `scripts/prepare-demo.mjs` copies into `public/demo/`. Edit the demo traffic in
 `demo/stub.js`.
 
+The Chrome Web Store screenshots are rendered from the same demo:
+`pnpm exec nx run site:store-screenshots` writes them to `store/out/`. Their
+headlines and steps are in `scripts/store-screenshots.mjs`.
+
 `src/design/PanelConcept/` is a redesign concept for the panel, kept on purpose
 and not rendered — see its README.
 

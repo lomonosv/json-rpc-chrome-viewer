@@ -47,6 +47,9 @@ window.process = { env: {} };
     settings_includeWebsocketLogs: true,
     settings_serverGroupState: 'expanded',
     settings_listView: params.get('view') || 'table',
+    // `?listWidth=` sets the list's width beside the detail, as a drag would
+    // (scripts/store-screenshots.mjs widens it so the columns show).
+    ...(params.has('listWidth') && { requestListSectionWidth: Number(params.get('listWidth')) }),
     // `?rules` seeds the Response Interceptor with a few example rules.
     ...(params.has('rules') && {
       interceptor_enabled: true,

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Store screenshot</title>
+    <!--
+      One 1280x800 Chrome Web Store screenshot: a headline over the real panel
+      (the site's live demo) framed as a DevTools window. Driven by
+      scripts/store-screenshots.mjs, which passes the copy in the query string.
+    -->
+    <style>
+      @font-face {
+        font-family: 'Geist';
+        src: url('/fonts/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+        font-weight: 100 900;
+      }
+
+      :root {
+        --bg: #0b0b0d;
+        --glow: rgb(91 140 255 / 14%);
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --pill: rgb(255 255 255 / 4%);
+        --pill-border: rgb(255 255 255 / 10%);
+        --window: #111113;
+        --window-border: rgb(255 255 255 / 10%);
+        --tab: #a1a1aa;
+        --tab-active: #e4e4e7;
+        --accent: #5b8cff;
+        --shadow: 0 30px 80px rgb(0 0 0 / 50%);
+      }
+
+      .isLight {
+        --bg: #f4f5f8;
+        --glow: rgb(37 99 235 / 10%);
+        --text: #18181b;
+        --muted: #52525b;
+        --pill: rgb(255 255 255 / 70%);
+        --pill-border: rgb(0 0 0 / 8%);
+        --window: #ffffff;
+        --window-border: rgb(0 0 0 / 10%);
+        --tab: #52525b;
+        --tab-active: #18181b;
+        --accent: #2563eb;
+        --shadow: 0 30px 80px rgb(15 23 42 / 14%);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1280px;
+        height: 800px;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: radial-gradient(ellipse 70% 45% at 50% 0%, var(--glow), transparent 70%), var(--bg);
+        color: var(--text);
+        font-family: 'Geist', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 34px;
+        padding: 5px 14px 5px 6px;
+        border: 1px solid var(--pill-border);
+        border-radius: 999px;
+        background: var(--pill);
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .pill img {
+        width: 22px;
+        height: 22px;
+      }
+
+      h1 {
+        margin: 18px 0 0;
+        font-size: 44px;
+        font-weight: 650;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        text-align: center;
+      }
+
+      h1 em {
+        font-style: normal;
+        background: linear-gradient(90deg, #5b8cff, #7c9dff 55%, #a78bfa);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .isLight h1 em {
+        background-image: linear-gradient(90deg, #2563eb, #4f46e5 60%, #7c3aed);
+      }
+
+      p {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 17px;
+      }
+
+      .window {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        width: 1200px;
+        min-height: 0;
+        margin-top: 30px;
+        overflow: hidden;
+        border: 1px solid var(--window-border);
+        border-bottom: none;
+        border-radius: 12px 12px 0 0;
+        background: var(--window);
+        box-shadow: var(--shadow);
+      }
+
+      .tabs {
+        display: flex;
+        flex: none;
+        gap: 18px;
+        height: 30px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--window-border);
+        color: var(--tab);
+        font-family: system-ui, sans-serif;
+        font-size: 12px;
+        line-height: 30px;
+      }
+
+      .tabs .isActive {
+        box-shadow: inset 0 -2px 0 var(--accent);
+        color: var(--tab-active);
+      }
+
+      iframe {
+        flex: 1 1 0;
+        width: 100%;
+        border: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pill"><img src="/icon.png" alt="" />JSON-RPC Chrome Viewer</div>
+    <h1 id="title"></h1>
+    <p id="lead"></p>
+    <div class="window">
+      <div class="tabs">
+        <span>Elements</span><span>Console</span><span>Network</span>
+        <span class="isActive">JSON-RPC Chrome Viewer</span><span>Application</span>
+      </div>
+      <iframe id="panel" title="Panel"></iframe>
+    </div>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const isLight = params.get('theme') === 'light';
+
+      document.body.classList.toggle('isLight', isLight);
+      document.getElementById('lead').textContent = params.get('lead') || '';
+
+      // `title` is plain text; the part named by `accent` is set in the gradient.
+      const title = document.getElementById('title');
+      params
+        .get('title')
+        .split('\n')
+        .forEach((line, index) => {
+          if (index) title.append(document.createElement('br'));
+          const accent = params.get('accent') || '';
+          const at = accent ? line.indexOf(accent) : -1;
+          if (at < 0) return title.append(line);
+          const em = document.createElement('em');
+          em.textContent = accent;
+          title.append(line.slice(0, at), em, line.slice(at + accent.length));
+        });
+
+      document.getElementById('panel').src = `/demo/index.html?${params.get('demo') || ''}`;
+    </script>
+  </body>
+</html>
