@@ -7,6 +7,7 @@ import {
   IPendingRequestPayload
 } from '~/logic/Interceptor/IInterceptorRule';
 import type { IServerRpcCall } from '~/logic/HTTPArchive/serverLog';
+import { getInspectedOrigin } from './inspectedOrigin';
 
 const jsonRPCRegex = /jsonrpc\\?["']?\s*:\s*\\?["']?2\.0\\?["']?/;
 
@@ -155,7 +156,53 @@ export const getPreparedMessage = (
   rawResponse: ''
 });
 
-export const getPreparedPendingRequest = (payload: IPendingRequestPayload): IRequest => {
+/**
+ * Whether a call left the origin that made it - what the CORS tag marks. Origins
+ * are compared whole (scheme, host and port), so `api.example.com` called from
+ * `example.com`, or `:8080` from `:3000`, is cross-origin. An unknown or opaque
+ * (`"null"`) origin answers `false`: a tag is a claim, and a guess is not one.
+ */
+export const isCrossOrigin = (url: string, origin: string | null | undefined): boolean => {
+  if (!origin || origin === 'null') {
+    return false;
+  }
+
+  try {
+    return new URL(url, origin).origin !== new URL(origin).origin;
+  } catch {
+    return false;
+  }
+};
+
+const getHeaderValue = (headers: { name: string; value: string }[] | undefined, name: string): string | undefined =>
+  headers?.find((header) => header.name.toLowerCase() === name)?.value;
+
+export const getUrlOrigin = (url: string | undefined): string | null => {
+  try {
+    return url ? new URL(url).origin : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The origin a browser call was made from. Chrome sends `Origin` on every POST
+ * and every CORS request, and it names the calling frame, iframes included -
+ * so it comes first. `"null"` is skipped rather than trusted: a `no-referrer`
+ * policy sends it on a same-origin POST too. Then the `Referer`'s origin, then
+ * the inspected page's.
+ */
+const getRequestOrigin = async (headers: { name: string; value: string }[]): Promise<string | null> => {
+  const origin = getHeaderValue(headers, 'origin');
+
+  if (origin && origin !== 'null') {
+    return origin;
+  }
+
+  return getUrlOrigin(getHeaderValue(headers, 'referer')) ?? getInspectedOrigin();
+};
+
+export const getPreparedPendingRequest = (payload: IPendingRequestPayload, pageOrigin?: string): IRequest => {
   const requestJSON = {
     id: payload.id as unknown as string,
     jsonrpc: '2.0',
@@ -166,7 +213,7 @@ export const getPreparedPendingRequest = (payload: IPendingRequestPayload): IReq
   return {
     uuid: uuid(),
     startTime: payload.startTime,
-    isCors: false,
+    isCors: isCrossOrigin(payload.url, pageOrigin),
     isError: false,
     isWarning: false,
     isWebSocket: false,
@@ -238,13 +285,13 @@ const getPreparedJsonRpcRequests = (
   return requestJSON.map((item) => build(item, responseJSONIndex[item?.id]));
 };
 
-export const getPreparedInterceptedRequest = (payload: IInterceptedRequestPayload): IRequest[] =>
+export const getPreparedInterceptedRequest = (payload: IInterceptedRequestPayload, pageOrigin?: string): IRequest[] =>
   getPreparedJsonRpcRequests(
     {
       startTime: payload.startTime,
       time: payload.time,
       timings: null,
-      isCors: false,
+      isCors: isCrossOrigin(payload.url, pageOrigin),
       isIntercepted: true,
       request: {
         url: payload.url,
@@ -265,14 +312,14 @@ export const getPreparedInterceptedRequest = (payload: IInterceptedRequestPayloa
     payload.rawResponse
   );
 
-export const getPreparedObservedRequest = (payload: IObservedRequestPayload): IRequest[] =>
+export const getPreparedObservedRequest = (payload: IObservedRequestPayload, pageOrigin?: string): IRequest[] =>
   getPreparedJsonRpcRequests(
     {
       callId: payload.callId,
       startTime: payload.startTime,
       time: payload.time,
       timings: payload.timings || null,
-      isCors: false,
+      isCors: isCrossOrigin(payload.url, pageOrigin),
       request: {
         url: payload.url,
         method: payload.method,
@@ -351,9 +398,8 @@ export const getPreparedHttpRequest = async (
   responseContent?: string
 ): Promise<IRequest[]> =>
   new Promise((resolve) => {
-    request.getContent((body) => {
-      const referer = request.request.headers.find(({ name }) => name.toLowerCase() === 'referer');
-      const host = referer ? referer.value.replace(/(.+:\/\/)([^/]+)(\/?.*)/, '$2') : '';
+    request.getContent(async (body) => {
+      const origin = await getRequestOrigin(request.request.headers);
       // Guarded against NaN, which would corrupt both the sort order and the bar geometry.
       const startedAt = Date.parse(request.startedDateTime);
 
@@ -363,7 +409,7 @@ export const getPreparedHttpRequest = async (
             startTime: Number.isNaN(startedAt) ? Date.now() : startedAt,
             time: request.time,
             timings: getPreparedTimings(request),
-            isCors: !request.request.url.includes(host),
+            isCors: isCrossOrigin(request.request.url, origin),
             request: {
               url: request.request.url,
               method: request.request.method,

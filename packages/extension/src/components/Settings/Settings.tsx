@@ -9,16 +9,12 @@ import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
 import { ExpandTreeState, ExpandTreeStateTitlesMap } from '~/components/common/JsonViewer/ExpandTreeState';
 import { expandLevelOptions } from '~/components/common/JsonViewer/ExpandLevel';
 import { ExtensionTheme, JsonViewerTheme } from '~/logic/SettingsContext/Theme';
-import { ViewMode, viewModeLabels } from '~/logic/SettingsContext/ViewMode';
 import { ListView, listViewDescriptions, listViewLabels } from '~/logic/SettingsContext/ListView';
-import useEffectiveViewMode from '~/logic/common/useEffectiveViewMode';
 import { ServerGroupState, serverGroupStateOptions } from '~/logic/SettingsContext/ServerGroupState';
 import { serverLoggerPackageName, serverLoggerPackageUrl } from '~/logic/HTTPArchive/serverLog';
 import useIsNarrowLayout from '~/logic/common/useIsNarrowLayout';
-import { IChoice, Segmented, Tiles, Toggle } from './controls';
-import { listViewPreviews, themePreviews, viewModePreviews } from './previews';
-import RowPreview from './RowPreview';
-import { SettingsTab, settingsTabDescriptions, settingsTabs } from './SettingsTab';
+import { IChoice, Segmented, Toggle } from './controls';
+import { SettingsTab, settingsTabs } from './SettingsTab';
 import styles from './settings.scss';
 
 interface IComponentProps {
@@ -48,8 +44,6 @@ const tabStepMap: Record<string, number> = {
   ArrowLeft: -1
 };
 
-const savedFlashMs = 1400;
-
 const jsonSample = {
   jsonrpc: '2.0',
   id: 7,
@@ -73,22 +67,15 @@ const getSearchText = (row: ISettingRow): string =>
 const Settings = ({ onClose }: IComponentProps) => {
   const [activeTab, setActiveTab] = useState(SettingsTab.Capture);
   const [query, setQuery] = useState<string>('');
-  const [isSaved, setIsSaved] = useState<boolean>(false);
   const tabRefs = useRef<Partial<Record<SettingsTab, HTMLButtonElement>>>({});
   const isNarrowLayout = useIsNarrowLayout();
-  const effectiveViewMode = useEffectiveViewMode();
-  const settings = useSettingsContext();
   const {
     preserveLog,
     setPreserveLog,
     showRequestUrl,
     setShowRequestUrl,
-    compactRows,
-    setCompactRows,
     showCorsBadge,
     setShowCorsBadge,
-    showWebsocketBadge,
-    setShowWebsocketBadge,
     expandTreeState,
     setExpandTreeState,
     expandLevel,
@@ -117,15 +104,13 @@ const Settings = ({ onClose }: IComponentProps) => {
     setShowSizeColumn,
     showTimeColumn,
     setShowTimeColumn,
-    viewMode,
-    setViewMode,
     listView,
     setListView,
     serverGroupState,
     setServerGroupState,
     resilientCapture,
     setResilientCapture
-  } = settings;
+  } = useSettingsContext();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -138,21 +123,6 @@ const Settings = ({ onClose }: IComponentProps) => {
 
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
-
-  // Every change is saved the moment it is made; this only says so. Keyed on
-  // the values, so opening the page - which loads nothing new - stays quiet.
-  const snapshot = JSON.stringify(Object.entries(settings).filter(([, value]) => typeof value !== 'function'));
-  const lastSnapshotRef = useRef(snapshot);
-
-  useEffect(() => {
-    if (snapshot === lastSnapshotRef.current) return undefined;
-
-    lastSnapshotRef.current = snapshot;
-    setIsSaved(true);
-    const timer = window.setTimeout(() => setIsSaved(false), savedFlashMs);
-
-    return () => window.clearTimeout(timer);
-  }, [snapshot]);
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const step = tabStepMap[e.key];
@@ -184,33 +154,6 @@ const Settings = ({ onClose }: IComponentProps) => {
   };
 
   const isTableView = listView === ListView.Table;
-  const isViewModeOverridden = isTableView && viewMode !== ViewMode.Auto && effectiveViewMode !== viewMode;
-  const isUrlLineShown = showRequestUrl && !compactRows;
-
-  const getViewModeDescription = (): string => {
-    if (!isTableView) {
-      return (
-        `Applies to the Table style. ${listViewLabels[listView]} opens the selected call ` +
-        `${listView === ListView.Timeline ? 'below the lanes' : 'in place'}; your choice here is kept.`
-      );
-    }
-
-    if (isViewModeOverridden) {
-      return (
-        'The panel is too narrow to show a request beside the list, so Stacked is in use. Widen it - or ' +
-        'undock DevTools - to choose again. Your saved choice is kept.'
-      );
-    }
-
-    if (viewMode === ViewMode.Auto) {
-      return (
-        `Showing ${viewModeLabels[effectiveViewMode]}. Auto follows the panel's shape: Panes when wide, ` +
-        'Stacked when tall or narrow, Drill-down when very narrow.'
-      );
-    }
-
-    return 'Where the selected call opens in the Table style.';
-  };
 
   const toggle = (id: string, checked: boolean, set: (value: boolean) => void, isDisabled = false) => (
     <Toggle id={`settings-${id}`} checked={checked} isDisabled={isDisabled} onChange={set} />
@@ -272,21 +215,19 @@ const Settings = ({ onClose }: IComponentProps) => {
     },
     {
       id: 'extensionTheme',
-      tab: SettingsTab.Look,
-      group: 'Theme',
+      tab: SettingsTab.Display,
+      group: 'Appearance',
       title: 'Theme',
       description: 'System follows the DevTools theme.',
       keywords: 'dark light appearance colour color',
-      isBlock: true,
       control: (
-        <Tiles<ExtensionTheme>
+        <Segmented<ExtensionTheme>
           name="extensionTheme"
           label="Theme"
           value={extensionTheme}
           options={[ExtensionTheme.System, ExtensionTheme.Light, ExtensionTheme.Dark].map((key) => ({
             key,
-            label: key,
-            preview: themePreviews[key]
+            label: key
           }))}
           onChange={setExtensionTheme}
         />
@@ -294,54 +235,65 @@ const Settings = ({ onClose }: IComponentProps) => {
     },
     {
       id: 'listView',
-      tab: SettingsTab.Look,
-      group: 'Layout',
+      tab: SettingsTab.Display,
+      group: 'Appearance',
       title: 'List style',
-      description: `${listViewDescriptions[listView]}. Also in the toolbar switcher and the command palette.`,
-      keywords: 'table inspector conversation timeline view',
+      description: `${listViewDescriptions[listView]}. Also in the command palette.`,
+      keywords: 'table inspector conversation timeline view layout',
       isBlock: true,
       control: (
-        <Tiles<ListView>
+        <Segmented<ListView>
           name="listView"
           label="List style"
           value={listView}
-          options={Object.values(ListView).map((key) => ({
-            key,
-            label: listViewLabels[key],
-            preview: listViewPreviews[key]
-          }))}
+          options={Object.values(ListView).map((key) => ({ key, label: listViewLabels[key] }))}
           onChange={setListView}
         />
       )
     },
     {
-      id: 'viewMode',
-      tab: SettingsTab.Look,
-      group: 'Layout',
-      title: 'Request view',
-      description: getViewModeDescription(),
-      keywords: 'panes stacked drawer drill-down accordion auto detail layout',
-      isBlock: true,
-      control: (
-        <Tiles<ViewMode>
-          name="viewMode"
-          label="Request view"
-          value={isViewModeOverridden ? effectiveViewMode : viewMode}
-          isDisabled={isViewModeOverridden || !isTableView}
-          options={Object.values(ViewMode).map((key) => ({
-            key,
-            label: viewModeLabels[key],
-            preview: viewModePreviews[key]
-          }))}
-          onChange={setViewMode}
-        />
-      )
+      id: 'showRequestUrl',
+      tab: SettingsTab.Display,
+      group: 'Table',
+      title: 'Endpoint',
+      description: isTableView ? 'The url after each method.' : 'Applies to the Table style.',
+      keywords: 'show url endpoint host',
+      control: toggle('showRequestUrl', showRequestUrl, setShowRequestUrl)
     },
     {
+      id: 'showCorsBadge',
+      tab: SettingsTab.Display,
+      group: 'Table',
+      title: 'CORS tag',
+      description: 'Marks a call to another origin - a different scheme, host or port than the page that made it.',
+      keywords: 'cors cross origin badge tag domain',
+      control: toggle('showCorsBadge', showCorsBadge, setShowCorsBadge)
+    },
+    ...[
+      {
+        id: 'showWaterfallColumn',
+        title: 'Waterfall column',
+        checked: showWaterfallColumn,
+        set: setShowWaterfallColumn
+      },
+      { id: 'showStatusColumn', title: 'Status column', checked: showStatusColumn, set: setShowStatusColumn },
+      { id: 'showSizeColumn', title: 'Size column', checked: showSizeColumn, set: setShowSizeColumn },
+      { id: 'showTimeColumn', title: 'Time column', checked: showTimeColumn, set: setShowTimeColumn }
+    ].map(({ id, title, checked, set }): ISettingRow => ({
+      id,
+      tab: SettingsTab.Display,
+      group: 'Table',
+      title,
+      // Postponed, not overridden: the stored value is still honoured on widening.
+      description: isNarrowLayout ? 'Hidden while the panel is this narrow - it returns when you widen it.' : undefined,
+      keywords: 'column table show hide',
+      control: toggle(id, checked, set)
+    })),
+    {
       id: 'serverGroupState',
-      tab: SettingsTab.Look,
-      group: 'Layout',
-      title: 'Server calls group',
+      tab: SettingsTab.Display,
+      group: 'Server calls',
+      title: 'Groups start',
       description: 'How each group of server-side calls starts. Clicking it still toggles.',
       keywords: 'collapsed expanded server group',
       control: (
@@ -354,67 +306,6 @@ const Settings = ({ onClose }: IComponentProps) => {
         />
       )
     },
-    {
-      id: 'rowPreview',
-      tab: SettingsTab.List,
-      group: 'Rows',
-      isPreview: true,
-      isBlock: true,
-      control: <RowPreview />
-    },
-    {
-      id: 'compactRows',
-      tab: SettingsTab.List,
-      group: 'Rows',
-      title: 'Compact rows',
-      description: 'One line per call; an error moves beside the method.',
-      keywords: 'density dense',
-      control: toggle('compactRows', compactRows, setCompactRows)
-    },
-    {
-      id: 'showRequestUrl',
-      tab: SettingsTab.List,
-      group: 'Rows',
-      title: 'Url line',
-      description: compactRows ? 'Compact rows have no url line.' : 'The endpoint under each method.',
-      keywords: 'show url endpoint',
-      control: toggle('showRequestUrl', showRequestUrl && !compactRows, setShowRequestUrl, compactRows)
-    },
-    {
-      id: 'showCorsBadge',
-      tab: SettingsTab.List,
-      group: 'Rows',
-      title: 'CORS badge',
-      description: isUrlLineShown ? 'Marks cross-origin calls.' : 'Needs the url line.',
-      keywords: 'cross origin badge',
-      isNested: true,
-      control: toggle('showCorsBadge', showCorsBadge, setShowCorsBadge, !isUrlLineShown)
-    },
-    {
-      id: 'showWebsocketBadge',
-      tab: SettingsTab.List,
-      group: 'Rows',
-      title: 'WebSocket badge',
-      description: isUrlLineShown ? 'Marks WebSocket frames and their direction.' : 'Needs the url line.',
-      keywords: 'ws socket badge',
-      isNested: true,
-      control: toggle('showWebsocketBadge', showWebsocketBadge, setShowWebsocketBadge, !isUrlLineShown)
-    },
-    ...[
-      { id: 'showWaterfallColumn', title: 'Waterfall', checked: showWaterfallColumn, set: setShowWaterfallColumn },
-      { id: 'showStatusColumn', title: 'Status', checked: showStatusColumn, set: setShowStatusColumn },
-      { id: 'showSizeColumn', title: 'Size', checked: showSizeColumn, set: setShowSizeColumn },
-      { id: 'showTimeColumn', title: 'Time', checked: showTimeColumn, set: setShowTimeColumn }
-    ].map(({ id, title, checked, set }): ISettingRow => ({
-      id,
-      tab: SettingsTab.List,
-      group: 'Table columns',
-      title,
-      // Postponed, not overridden: the stored value is still honoured on widening.
-      description: isNarrowLayout ? 'Hidden while the panel is this narrow - it returns when you widen it.' : undefined,
-      keywords: 'column table show hide',
-      control: toggle(id, checked, set)
-    })),
     {
       id: 'jsonPreview',
       tab: SettingsTab.Json,
@@ -598,28 +489,20 @@ const Settings = ({ onClose }: IComponentProps) => {
     <Portal>
       <div className={styles.settingsWrapper}>
         <header className={styles.header}>
-          <span className={styles.title}>
-            <span className={styles.titleMark} aria-hidden="true">
-              <Icon type={IconType.Settings} />
-            </span>
-            Settings
-          </span>
+          <span className={styles.title}>Settings</span>
           <label className={styles.search} htmlFor="settings-search">
             <span className={styles.searchIcon} aria-hidden="true" />
             <span className={styles.visuallyHidden}>Search settings</span>
             <input
               id="settings-search"
               type="search"
-              placeholder="Search settings"
+              placeholder="Search"
               value={query}
               autoComplete="off"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleSearchKeyDown}
             />
           </label>
-          <span className={cn(styles.saved, { [styles.isVisible]: isSaved })} role="status">
-            {isSaved ? 'Saved' : ''}
-          </span>
           <Button className={styles.closeButton} onClick={onClose} title="Close (Esc)">
             <Icon type={IconType.Close} />
           </Button>
@@ -643,19 +526,12 @@ const Settings = ({ onClose }: IComponentProps) => {
                 }}
                 onKeyDown={handleTabKeyDown}
               >
-                <span className={styles.tabTitle}>{tab}</span>
-                <span className={styles.tabHint}>{settingsTabDescriptions[tab]}</span>
+                {tab}
               </button>
             ))}
           </div>
           <div className={styles.content} role="tabpanel" aria-label={needle ? 'Search results' : activeTab}>
             <div className={styles.contentInner}>
-              {!needle && (
-                <div className={styles.pageHeading}>
-                  <h2 className={styles.pageTitle}>{activeTab}</h2>
-                  <p className={styles.pageHint}>{settingsTabDescriptions[activeTab]}</p>
-                </div>
-              )}
               {needle && !visibleRows.length && <p className={styles.noResults}>Nothing matches “{query}”.</p>}
               {sections.map((section) => (
                 <React.Fragment key={section.tab}>

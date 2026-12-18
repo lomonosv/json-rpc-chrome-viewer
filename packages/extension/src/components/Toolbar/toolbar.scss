@@ -4,6 +4,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   width: 100%;
   min-width: 0;
   white-space: nowrap;
@@ -12,199 +13,193 @@
 .toolbarSection {
   display: flex;
   align-items: center;
+  gap: 6px;
 
   &:first-child {
     position: relative;
-    margin-right: 10px;
     min-width: 0;
     flex: 1 1 auto;
   }
 
   &:last-child {
-    margin-left: 10px;
     flex-shrink: 0;
+    gap: 2px;
   }
 }
 
-.clearButton {
-  height: 14px;
+// Doubled to beat Button's own colour rule.
+.toolButton.toolButton {
+  @include variables.iconButton;
+
+  // Toolbar icons are larger than the mixin's close-button size.
+  > i {
+    width: 14px;
+    height: 14px;
+  }
 }
 
-.clearIcon {
+.toolIcon {
   width: 14px;
   height: 14px;
-}
-
-.searchScope {
-  margin-right: 10px;
 }
 
 // A magnifier drawn through a mask, so it takes the token colour in both themes.
 $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Zm3.6-1.4L14 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
 
-.filterWrapper {
-  flex: 0 1 190px;
-  min-width: 130px;
+// One field: magnifier, input, clear, scope and match case. Its min-width
+// mirrors comfortableFilterWidth in useToolbarFit - keep them in step.
+.search {
+  display: flex;
+  flex: 0 1 380px;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 240px;
+  height: 24px;
+  padding: 0 2px 0 8px;
+  border: 1px solid variables.$borderColor;
+  border-radius: variables.$radius;
+  background: variables.$background;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
 
-  &::before {
-    position: absolute;
-    left: 17px;
-    width: 12px;
-    height: 12px;
-    background: variables.$dimColor;
-    content: '';
-    mask: $searchGlyph center / contain no-repeat;
-    pointer-events: none;
+  &:hover {
+    border-color: variables.$borderStrongColor;
   }
 
-  &:focus-within::before {
-    background: variables.$accent;
+  &:focus-within {
+    border-color: variables.$accent;
+    box-shadow: 0 0 0 2px variables.$accentSoft;
+  }
+
+  @include variables.narrowLayout {
+    min-width: 150px;
   }
 }
 
-.filter {
+.searchIcon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  background: variables.$dimColor;
+  mask: $searchGlyph center / contain no-repeat;
+
+  .search:focus-within & {
+    background: variables.$mutedColor;
+  }
+}
+
+.searchInput {
   flex: 1 1 auto;
   width: 0;
   min-width: 0;
-  height: 22px;
-  box-sizing: border-box;
-  margin-left: 10px;
-  margin-right: 10px;
-  padding: 0 24px 0 25px;
-  vertical-align: middle;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: variables.$highLightedColor;
+
+  &::placeholder {
+    color: variables.$dimColor;
+  }
 }
 
+.searchClear {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  fill: variables.$dimColor;
+  cursor: pointer;
+
+  &:hover {
+    background: variables.$hoverBackground;
+    fill: variables.$highLightedColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+  }
+}
+
+.searchClearIcon {
+  width: 8px;
+  height: 8px;
+}
+
+// Doubled to beat Select's own border and background.
+.scope.scope {
+  flex: none;
+  height: 18px;
+  padding: 0 18px 0 8px;
+  border: none;
+  border-left: 1px solid variables.$borderColor;
+  border-radius: 0;
+  background: transparent var(--jr-chevron) no-repeat right 6px center / 8px 5px;
+  color: variables.$mutedColor;
+  line-height: 18px;
+
+  &:hover {
+    color: variables.$highLightedColor;
+  }
+
+  &:focus-visible {
+    box-shadow: none;
+    outline: 2px solid variables.$accent;
+  }
+}
+
+.caseToggle {
+  flex: none;
+  height: 18px;
+  padding: 0 5px;
+  border: none;
+  border-radius: variables.$radiusSmall;
+  background: transparent;
+  color: variables.$dimColor;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: variables.$highLightedColor;
+  }
+
+  &.isOn {
+    background: variables.$accentSoft;
+    color: variables.$accentText;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+  }
+}
+
+.keepLog {
+  flex-shrink: 0;
+  margin-left: 6px;
+  color: variables.$mutedColor;
+
+  > span {
+    color: inherit;
+  }
+}
+
+// Out of the flow but still measurable, so the fit cannot oscillate. Doubled
+// because Input's `.inputWrapper { position: relative }` ties with it.
 .isOverflowing.isOverflowing {
   position: absolute;
   top: 0;
   left: 0;
   visibility: hidden;
   pointer-events: none;
-}
-
-.filterClearIconWrapper {
-  position: absolute;
-  right: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: variables.$dimColor;
-  fill: variables.$background;
-  font-size: 14px;
-  cursor: pointer;
-
-  &:hover {
-    background: variables.$mutedColor;
-  }
-
-  &:focus-visible {
-    outline: 2px solid variables.$accent;
-    outline-offset: 1px;
-  }
-}
-
-.filterClearIcon {
-  width: 8px;
-  height: 8px;
-  font-size: 8px;
-}
-
-.settingsItemWrapper:not(:last-child) {
-  margin-right: 6px;
-}
-
-// Toolbar toggles are filter chips: the checkbox stays in the DOM (keyboard,
-// screen readers, the fit measurement) and the pill around its label is what
-// paints. The dot carries the state too, so it is not told by colour alone.
-// Doubled to out-rank Input's own checkbox rules in another stylesheet.
-.toggleChip.toggleChip {
-  box-sizing: border-box;
-  height: 20px;
-  padding: 0 8px 0 7px;
-  border: 1px solid variables.$borderColor;
-  border-radius: 999px;
-  background: variables.$surfaceRaised;
-  transition:
-    background-color 0.12s,
-    border-color 0.12s;
-
-  > input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: 0;
-    color: variables.$mutedColor;
-    font-weight: 500;
-    line-height: 1;
-
-    &::before {
-      box-sizing: border-box;
-      width: 7px;
-      height: 7px;
-      border: 1.5px solid currentcolor;
-      border-radius: 50%;
-      content: '';
-      transition:
-        background-color 0.12s,
-        border-color 0.12s;
-    }
-  }
-
-  &:hover {
-    border-color: variables.$borderStrongColor;
-
-    > span {
-      color: variables.$highLightedColor;
-    }
-  }
-
-  &:has(input:checked) {
-    border-color: color-mix(in srgb, var(--jr-accent) 45%, transparent);
-    background: variables.$accentSoft;
-
-    > span {
-      color: variables.$accentText;
-
-      &::before {
-        border-color: variables.$accent;
-        background: variables.$accent;
-      }
-    }
-  }
-
-  &:has(input:focus-visible) {
-    outline: 2px solid variables.$accent;
-    outline-offset: 1px;
-  }
-}
-
-.searchScope,
-.clearButton,
-.settingsItemWrapper {
-  flex-shrink: 0;
-}
-
-@include variables.narrowLayout {
-  .filterWrapper {
-    min-width: 60px;
-  }
-
-  .searchScope {
-    flex-shrink: 1;
-    min-width: 80px;
-  }
 }

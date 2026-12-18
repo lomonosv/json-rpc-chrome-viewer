@@ -7,37 +7,25 @@
   min-width: 0;
   flex-direction: column;
   height: 100%;
-  background: radial-gradient(ellipse 85% 420px at 50% -40px, variables.$wash, transparent 72%), variables.$background;
+  background: variables.$background;
   color: variables.$color;
 }
 
-// Doubled to beat Header's background and border.
+// Doubled to beat Header's own padding.
 .toolbarHeader.toolbarHeader {
   position: relative;
   z-index: 3;
-  border-bottom-color: transparent;
-  background: variables.$glass;
-  box-shadow: variables.$barShadow;
-
-  &::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    bottom: -1px;
-    left: 0;
-    z-index: 4;
-    height: 2px;
-    background: linear-gradient(90deg, transparent 2%, variables.$accent 30%, variables.$cyan 70%, transparent 98%);
-    box-shadow: 0 0 14px 1px variables.$accentGlow;
-    opacity: var(--jr-accent-line-opacity);
-  }
+  height: 34px;
+  min-height: 34px;
+  padding: 0 6px;
+  background: variables.$background;
 }
 
 .layoutContainer {
   position: relative;
   display: flex;
-  height: calc(100% - #{variables.$headerHeight + 1px});
-  flex-grow: 1;
+  flex: 1 1 0;
+  min-height: 0;
 
   &.isStacked {
     flex-direction: column;
@@ -69,38 +57,6 @@
   border-top: 1px solid variables.$borderColor;
 }
 
-.drawer {
-  position: absolute !important;
-  top: 0;
-  right: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  max-height: 100%;
-  border-left: 1px solid variables.$borderStrongColor;
-  background: variables.$background;
-  box-shadow: variables.$popoverShadow;
-}
-
-.drawerResizeHandle {
-  cursor: col-resize;
-}
-
-.drawerResizeHandle::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 2px;
-  transform: translateX(-50%);
-}
-
-.drawerResizeHandle:hover::after,
-.drawerResizeHandle:active::after {
-  background: variables.$accent;
-}
-
 // Covers the list rather than unmounting it, which would lose its scroll position.
 .drillDown {
   position: absolute;
@@ -118,15 +74,15 @@
 
 .navButton {
   flex-shrink: 0;
-  padding: 2px 8px;
-  border: 1px solid variables.$borderColor;
+  height: 20px;
+  padding: 0 8px;
+  border: none;
   border-radius: variables.$radiusSmall;
   background: none;
-  color: inherit;
+  color: variables.$mutedColor;
   cursor: pointer;
 
   &:hover {
-    border-color: variables.$borderStrongColor;
     background: variables.$hoverBackground;
     color: variables.$highLightedColor;
   }

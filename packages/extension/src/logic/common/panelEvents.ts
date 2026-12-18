@@ -7,3 +7,7 @@ export enum PanelEvent {
 }
 
 export const emitPanelEvent = (event: PanelEvent) => window.dispatchEvent(new Event(event));
+
+const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.userAgent);
+
+export const commandShortcut = isMac ? '⌘K' : 'Ctrl+K';

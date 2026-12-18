@@ -1,6 +1,7 @@
 import { RefObject, useLayoutEffect, useState } from 'react';
 
-const comfortableFilterWidth = 130;
+// The search field (input, scope and Aa) at the width it gives way to before Keep log hides.
+const comfortableFilterWidth = 240;
 
 const getOuterWidth = (element: Element): number => {
   const { marginLeft, marginRight } = getComputedStyle(element);

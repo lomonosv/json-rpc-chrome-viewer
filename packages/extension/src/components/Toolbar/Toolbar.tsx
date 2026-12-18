@@ -6,166 +6,114 @@ import { SearchScope, searchScopeOptions } from '~/logic/HTTPArchive/SearchScope
 import Button from '~/components/common/Button';
 import InterceptorButton from '~/components/Interceptor';
 import SettingsButton from '~/components/common/SettingsButton';
-import ViewSwitcher from '~/components/Views/ViewSwitcher/ViewSwitcher';
 import Input, { Type } from '~/components/common/Input';
 import Select from '~/components/common/Select';
 import Icon, { IconType } from '~/components/common/Icon';
-import { serverLoggerPackageName } from '~/logic/HTTPArchive/serverLog';
 import useToolbarFit from './useToolbarFit';
 import styles from './toolbar.scss';
 
+// Deliberately short: clear, one search field, Keep log, then the two pages.
+// The include toggles live in Settings → Capture (and the command palette); the
+// footer says when one of them is hiding calls.
 const Toolbar = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const preserveLogRef = useRef<HTMLInputElement>(null);
-  const includeJsonRpcLogsRef = useRef<HTMLInputElement>(null);
-  const includeWebsocketLogsRef = useRef<HTMLInputElement>(null);
-  const includeServerLogsRef = useRef<HTMLInputElement>(null);
-  const visibleOptionalCount = useToolbarFit(sectionRef, inputRef, [
-    preserveLogRef,
-    includeJsonRpcLogsRef,
-    includeWebsocketLogsRef,
-    includeServerLogsRef
-  ]);
+  const visibleOptionalCount = useToolbarFit(sectionRef, inputRef, [preserveLogRef]);
   const { filter, clear, setFilter } = useRequestContext();
-  const {
-    preserveLog,
-    setPreserveLog,
-    includeJsonRpcLogs,
-    setIncludeJsonRpcLogs,
-    includeWebsocketLogs,
-    setIncludeWebsocketLogs,
-    includeServerLogs,
-    setIncludeServerLogs,
-    searchScope,
-    setSearchScope,
-    caseSensitiveSearch,
-    setCaseSensitiveSearch
-  } = useSettingsContext();
+  const { preserveLog, setPreserveLog, searchScope, setSearchScope, caseSensitiveSearch, setCaseSensitiveSearch } =
+    useSettingsContext();
 
   const handleFilterChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     setFilter(e.target.value);
+  };
+
+  const handleFilterKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // The first Escape clears the filter; with it empty, Escape closes the selection.
+    if (e.key === 'Escape' && filter) {
+      e.nativeEvent.stopImmediatePropagation();
+      setFilter('');
+    }
   };
 
   const handleSearchScopeChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
     setSearchScope(e.target.value as SearchScope);
   };
 
-  const handleCaseSensitiveSearchChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setCaseSensitiveSearch(e.target.checked);
-  };
-
   const handlePreserveLogChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     setPreserveLog(e.target.checked);
-  };
-
-  const handleIncludeJsonRpcLogsChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setIncludeJsonRpcLogs(e.target.checked);
-  };
-
-  const handleIncludeWebsocketLogsChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setIncludeWebsocketLogs(e.target.checked);
-  };
-
-  const handleIncludeServerLogsChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    setIncludeServerLogs(e.target.checked);
   };
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  const getOptionalClassName = (index: number) =>
-    cn(styles.settingsItemWrapper, styles.toggleChip, {
-      [styles.isOverflowing]: index >= visibleOptionalCount
-    });
-
   return (
     <div className={styles.toolbarContainer}>
       <div ref={sectionRef} className={styles.toolbarSection}>
-        <Button onClick={clear} className={styles.clearButton} title="Clear list">
-          <Icon className={styles.clearIcon} type={IconType.Clear} />
+        <Button onClick={clear} className={styles.toolButton} title="Clear list">
+          <Icon className={styles.toolIcon} type={IconType.Clear} />
         </Button>
-        <Input
-          name="filter"
-          ref={inputRef}
-          placeholder="Filter"
-          className={styles.filter}
-          wrapperClassName={styles.filterWrapper}
-          value={filter}
-          onChange={handleFilterChange}
-          clearComponent={
+        <div className={styles.search}>
+          <span className={styles.searchIcon} aria-hidden="true" />
+          <input
+            ref={inputRef}
+            name="filter"
+            type="text"
+            aria-label="Filter"
+            placeholder="Filter"
+            autoComplete="off"
+            spellCheck={false}
+            className={styles.searchInput}
+            value={filter}
+            onChange={handleFilterChange}
+            onKeyDown={handleFilterKeyDown}
+          />
+          {!!filter && (
             <button
               type="button"
-              className={styles.filterClearIconWrapper}
+              className={styles.searchClear}
               title="Clear filter"
               aria-label="Clear filter"
-              onClick={() => setFilter('')}
+              onClick={() => {
+                setFilter('');
+                inputRef.current?.focus();
+              }}
             >
-              <Icon className={styles.filterClearIcon} type={IconType.Close} />
+              <Icon className={styles.searchClearIcon} type={IconType.Close} />
             </button>
-          }
-        />
-        <Select
-          name="searchScope"
-          title="Search scope"
-          className={styles.searchScope}
-          value={searchScope}
-          options={searchScopeOptions}
-          onChange={handleSearchScopeChange}
-        />
-        <Input
-          name="caseSensitiveSearch"
-          label="Aa"
-          title="Match case"
-          wrapperClassName={cn(styles.settingsItemWrapper, styles.toggleChip)}
-          type={Type.Checkbox}
-          checked={caseSensitiveSearch}
-          onChange={handleCaseSensitiveSearchChange}
-        />
+          )}
+          <Select
+            name="searchScope"
+            title="Search in"
+            className={styles.scope}
+            value={searchScope}
+            options={searchScopeOptions}
+            onChange={handleSearchScopeChange}
+          />
+          <button
+            type="button"
+            className={cn(styles.caseToggle, { [styles.isOn]: caseSensitiveSearch })}
+            title="Match case"
+            aria-label="Match case"
+            aria-pressed={caseSensitiveSearch}
+            onClick={() => setCaseSensitiveSearch(!caseSensitiveSearch)}
+          >
+            Aa
+          </button>
+        </div>
         <Input
           name="preserveLog"
           ref={preserveLogRef}
           label="Keep log"
           title="Keep the list across page navigations"
-          wrapperClassName={getOptionalClassName(0)}
+          wrapperClassName={cn(styles.keepLog, { [styles.isOverflowing]: visibleOptionalCount < 1 })}
           type={Type.Checkbox}
           checked={preserveLog}
           onChange={handlePreserveLogChange}
         />
-        <Input
-          name="includeJsonRpcLogs"
-          ref={includeJsonRpcLogsRef}
-          label="JSON-RPC"
-          title="Include JSON-RPC calls made over HTTP"
-          wrapperClassName={getOptionalClassName(1)}
-          type={Type.Checkbox}
-          checked={includeJsonRpcLogs}
-          onChange={handleIncludeJsonRpcLogsChange}
-        />
-        <Input
-          name="includeWebsocketLogs"
-          ref={includeWebsocketLogsRef}
-          label="WebSocket"
-          title="Include JSON-RPC messages sent over WebSocket"
-          wrapperClassName={getOptionalClassName(2)}
-          type={Type.Checkbox}
-          checked={includeWebsocketLogs}
-          onChange={handleIncludeWebsocketLogsChange}
-        />
-        <Input
-          name="includeServerLogs"
-          ref={includeServerLogsRef}
-          label="Server"
-          title={`Include JSON-RPC calls your server made. Requires ${serverLoggerPackageName} in your app.`}
-          wrapperClassName={getOptionalClassName(3)}
-          type={Type.Checkbox}
-          checked={includeServerLogs}
-          onChange={handleIncludeServerLogsChange}
-        />
       </div>
       <div className={styles.toolbarSection}>
-        <ViewSwitcher />
         <InterceptorButton />
         <SettingsButton />
       </div>

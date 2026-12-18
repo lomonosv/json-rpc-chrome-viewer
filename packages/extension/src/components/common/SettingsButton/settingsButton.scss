@@ -1,5 +1,14 @@
-.settingsButton {
-  height: 14px;
+@use '../variables';
+
+// Doubled to beat Button's own colour rule.
+.settingsButton.settingsButton {
+  @include variables.iconButton;
+
+  // Toolbar icons are larger than the mixin's close-button size.
+  > i {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 .settingsIcon {

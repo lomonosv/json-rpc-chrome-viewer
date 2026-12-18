@@ -8,11 +8,11 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(ellipse 70% 300px at 50% -80px, variables.$wash, transparent 70%), variables.$background;
+  background: variables.$background;
   color: variables.$color;
 
   @include variables.motion {
-    animation: settings-in 0.18s variables.$easeOut;
+    animation: settings-in 0.15s variables.$easeOut;
   }
 }
 
@@ -26,38 +26,17 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 14px;
-  height: 48px;
-  padding: 0 10px 0 14px;
+  gap: 12px;
+  height: 40px;
+  padding: 0 8px 0 16px;
   border-bottom: 1px solid variables.$borderColor;
-  background: variables.$glass;
-  box-shadow: variables.$barShadow;
 }
 
 .title {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: 10px;
   color: variables.$highLightedColor;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
-}
-
-.titleMark {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--jr-accent), var(--jr-cyan));
-  box-shadow: 0 0 14px variables.$accentGlow;
-  fill: #fff;
-
-  i {
-    width: 14px;
-    height: 14px;
-  }
 }
 
 $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Zm3.6-1.4L14 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -65,74 +44,48 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 .search {
   position: relative;
   display: flex;
-  flex: 0 1 340px;
+  flex: 0 1 240px;
   align-items: center;
   min-width: 0;
-  margin: 0 auto;
+  margin-left: auto;
 
   input {
     box-sizing: border-box;
     width: 100%;
-    height: 32px;
-    padding: 0 12px 0 32px;
+    height: 26px;
+    padding: 0 10px 0 28px;
     border: 1px solid variables.$borderColor;
-    border-radius: 9px;
+    border-radius: variables.$radius;
     outline: none;
-    background: variables.$surface;
+    background: variables.$background;
     color: variables.$highLightedColor;
-    font-size: 12.5px;
     transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
+      border-color 0.12s,
+      box-shadow 0.12s;
 
     &::placeholder {
       color: variables.$dimColor;
     }
 
+    &:hover {
+      border-color: variables.$borderStrongColor;
+    }
+
     &:focus {
       border-color: variables.$accent;
-      box-shadow: 0 0 0 3px variables.$accentSoft;
+      box-shadow: 0 0 0 2px variables.$accentSoft;
     }
   }
 }
 
 .searchIcon {
   position: absolute;
-  left: 11px;
-  width: 13px;
-  height: 13px;
+  left: 9px;
+  width: 12px;
+  height: 12px;
   background: variables.$dimColor;
   mask: $searchGlyph center / contain no-repeat;
   pointer-events: none;
-}
-
-.saved {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  min-width: 52px;
-  color: variables.$success;
-  font-size: 11.5px;
-  font-weight: 600;
-  opacity: 0;
-  transition: opacity 0.25s;
-
-  &::before {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentcolor;
-    content: '';
-  }
-
-  &.isVisible {
-    opacity: 1;
-  }
-
-  @include variables.narrowLayout {
-    display: none;
-  }
 }
 
 .closeButton.closeButton {
@@ -164,18 +117,17 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 2px;
-  width: 210px;
-  padding: 14px 10px;
+  gap: 1px;
+  width: 180px;
+  padding: 12px 8px;
   overflow: auto;
   border-right: 1px solid variables.$borderColor;
-  background: color-mix(in srgb, var(--jr-surface) 70%, transparent);
 
   @include variables.narrowLayout {
     flex-direction: row;
-    gap: 4px;
+    gap: 2px;
     width: auto;
-    padding: 8px 10px;
+    padding: 6px 8px;
     border-right: none;
     border-bottom: 1px solid variables.$borderColor;
     overflow-x: auto;
@@ -183,25 +135,25 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 }
 
 .tabButton {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   box-sizing: border-box;
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 9px;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: variables.$radius;
   background: transparent;
   color: variables.$mutedColor;
+  font: inherit;
+  font-weight: 500;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
   user-select: none;
   transition:
     background-color 0.12s,
-    border-color 0.12s;
+    color 0.12s;
 
   &:hover {
-    background: variables.$hoverBackground;
     color: variables.$highLightedColor;
   }
 
@@ -211,49 +163,14 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
   }
 
   &.isActive {
-    border-color: variables.$borderColor;
-    background: variables.$surfaceRaised;
-    box-shadow: variables.$cardShadow;
+    background: variables.$hoverBackground;
     color: variables.$highLightedColor;
-
-    .tabTitle::before {
-      background: variables.$accent;
-    }
   }
 
   @include variables.narrowLayout {
     flex-shrink: 0;
     width: auto;
-
-    .tabHint {
-      display: none;
-    }
   }
-}
-
-.tabTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-
-  &::before {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: variables.$borderStrongColor;
-    content: '';
-    transition: background-color 0.15s;
-  }
-}
-
-.tabHint {
-  padding-left: 14px;
-  color: variables.$dimColor;
-  font-size: 11px;
-  white-space: nowrap;
 }
 
 // --- Content ---------------------------------------------------------------
@@ -267,89 +184,57 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 .contentInner {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 24px 24px 40px;
+  gap: 24px;
+  max-width: 640px;
+  padding: 20px 28px 40px;
 
   @include variables.narrowLayout {
-    padding: 16px 12px 32px;
+    padding: 14px 14px 32px;
   }
 }
 
-.pageHeading {
-  margin-bottom: 2px;
-}
-
-.pageTitle {
-  margin: 0;
-  color: variables.$highLightedColor;
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.pageHint {
-  margin: 4px 0 0;
-  color: variables.$mutedColor;
-  font-size: 12.5px;
-}
-
 .resultsTitle {
-  margin: 6px 0 -6px;
-  color: variables.$accentText;
-  font-size: 11px;
+  margin: 0 0 -12px;
+  color: variables.$highLightedColor;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .noResults {
   margin: 40px 0;
   color: variables.$dimColor;
-  text-align: center;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .groupTitle {
-  margin: 0;
-  padding-left: 4px;
+  margin: 0 0 4px;
   color: variables.$dimColor;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
 }
 
+// Plain rows on hairlines: no cards.
 .groupBody {
-  overflow: hidden;
-  border: 1px solid variables.$borderColor;
-  border-radius: 12px;
-  background: variables.$surfaceRaised;
-  box-shadow: variables.$cardShadow;
+  border-top: 1px solid variables.$borderColor;
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 16px;
-
-  & + & {
-    border-top: 1px solid variables.$borderColor;
-  }
+  padding: 10px 0;
+  border-bottom: 1px solid variables.$borderColor;
 
   &.isBlock {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
 
-    // The text's 260px basis is a width beside a control; in a column it
+    // The text's 240px basis is a width beside a control; in a column it
     // would become a height.
     .rowText {
       flex: none;
@@ -358,11 +243,10 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 
   // A setting that depends on the one above it.
   &.isNested {
-    padding-left: 36px;
-    background: color-mix(in srgb, var(--jr-surface) 45%, transparent);
+    padding-left: 20px;
   }
 
-  // Only side-by-side rows wrap; wrapping a column row stretched its tiles.
+  // Only side-by-side rows wrap.
   &:not(.isBlock) {
     @include variables.narrowLayout {
       flex-wrap: wrap;
@@ -371,18 +255,13 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 }
 
 .previewRow {
-  padding: 14px 16px;
+  padding: 10px 0;
   border-bottom: 1px solid variables.$borderColor;
-  background: variables.$surface;
-
-  &:last-child {
-    border-bottom: 0;
-  }
 }
 
 .rowText {
   display: flex;
-  flex: 1 1 260px;
+  flex: 1 1 240px;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -390,8 +269,7 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 
 .rowTitle {
   color: variables.$highLightedColor;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rowDescription {
@@ -417,18 +295,16 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 }
 
 .select {
-  min-width: 180px;
-  height: 30px;
-  border-radius: 8px;
+  min-width: 160px;
+  height: 26px;
 }
 
 .jsonPreview {
-  max-height: 180px;
-  padding: 8px 4px;
+  max-height: 160px;
+  padding: 6px 4px;
   overflow: auto;
   border: 1px solid variables.$borderColor;
-  border-radius: 10px;
-  background: variables.$background;
+  border-radius: variables.$radius;
 }
 
 .notes {
@@ -436,7 +312,7 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
   flex-direction: column;
   gap: 8px;
   color: variables.$mutedColor;
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.55;
 
   p {
@@ -445,12 +321,10 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 
   strong {
     color: variables.$highLightedColor;
+    font-weight: 500;
   }
 
   code {
-    padding: 0 4px;
-    border-radius: 4px;
-    background: variables.$surface;
     color: variables.$highLightedColor;
     font-family: variables.$fontMono;
   }
@@ -483,34 +357,30 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 
 .toggleTrack {
   position: relative;
-  width: 36px;
-  height: 21px;
+  width: 28px;
+  height: 16px;
   border-radius: 999px;
   background: variables.$borderStrongColor;
-  transition:
-    background-color 0.2s variables.$easeOut,
-    box-shadow 0.2s;
+  transition: background-color 0.15s variables.$easeOut;
 
   &::after {
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 15px;
-    height: 15px;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
     content: '';
-    transition: transform 0.2s variables.$easeOut;
+    transition: transform 0.15s variables.$easeOut;
   }
 }
 
 .toggle input:checked + .toggleTrack {
   background: variables.$accent;
-  box-shadow: 0 0 12px -2px variables.$accentGlow;
 
   &::after {
-    transform: translateX(15px);
+    transform: translateX(12px);
   }
 }
 
@@ -523,10 +393,9 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
-  padding: 3px;
-  border: 1px solid variables.$borderColor;
-  border-radius: 9px;
-  background: variables.$surface;
+  padding: 2px;
+  border-radius: variables.$radius;
+  background: variables.$hoverBackground;
 
   &.isDisabled {
     opacity: 0.5;
@@ -538,16 +407,15 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
   display: grid;
   place-items: center;
   min-width: 34px;
-  height: 24px;
+  height: 22px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: variables.$radiusSmall;
   color: variables.$mutedColor;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 0.15s,
-    color 0.15s;
+    background-color 0.12s,
+    color 0.12s;
 
   input {
     position: absolute;
@@ -568,89 +436,7 @@ $searchGlyph: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.
 
   &.isChecked {
     background: variables.$surfaceRaised;
-    box-shadow: var(--jr-shadow-button);
-    color: variables.$accentText;
+    box-shadow: 0 0 0 1px variables.$borderColor;
+    color: variables.$highLightedColor;
   }
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 8px;
-  width: 100%;
-
-  &.isDisabled {
-    opacity: 0.5;
-    pointer-events: none;
-  }
-}
-
-.tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 6px 8px;
-  border: 1px solid variables.$borderColor;
-  border-radius: 10px;
-  background: variables.$background;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s variables.$easeOut;
-
-  input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: inherit;
-  }
-
-  &:hover {
-    border-color: variables.$borderStrongColor;
-
-    @include variables.motion {
-      transform: translateY(-1px);
-    }
-  }
-
-  &:has(input:focus-visible) {
-    outline: 2px solid variables.$accent;
-    outline-offset: 2px;
-  }
-
-  &.isChecked {
-    border-color: variables.$accent;
-    box-shadow:
-      0 0 0 1px variables.$accent,
-      0 6px 18px -8px variables.$accentGlow;
-
-    .tileLabel {
-      color: variables.$accentText;
-    }
-  }
-}
-
-.tilePreview {
-  display: block;
-  height: 46px;
-  overflow: hidden;
-  border: 1px solid variables.$borderColor;
-  border-radius: 6px;
-  background: variables.$surface;
-}
-
-.tileLabel {
-  padding: 0 2px;
-  color: variables.$highLightedColor;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.tileHint {
-  padding: 0 2px;
-  color: variables.$dimColor;
-  font-size: 10.5px;
 }

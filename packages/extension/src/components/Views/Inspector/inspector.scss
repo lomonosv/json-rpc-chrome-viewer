@@ -60,27 +60,25 @@ $narrowColumns: 10px minmax(0, 1fr) 64px;
   margin: 8px 0 2px;
 }
 
-// Tones set one custom property that the dot, edge and method read.
-.toneOk {
-  --tone: var(--jr-green);
+// Tones set one custom property that the dot, edge and method read. A call
+// that is simply fine stays neutral; colour is for what needs a look.
+.toneOk,
+.toneServer,
+.toneWebsocket {
+  --tone: var(--jr-text-dim);
 }
 
 .toneError {
   --tone: var(--jr-red);
 }
 
-.tonePending,
-.toneServer {
+.tonePending {
   --tone: var(--jr-accent);
 }
 
 .toneMock,
 .toneSlow {
   --tone: var(--jr-amber);
-}
-
-.toneWebsocket {
-  --tone: var(--jr-green);
 }
 
 .rowWrapper {
@@ -112,14 +110,6 @@ $narrowColumns: 10px minmax(0, 1fr) 64px;
   &:focus-visible {
     outline: 2px solid variables.$accent;
     outline-offset: -2px;
-  }
-
-  &.isServer {
-    background: variables.$serverRowBackground;
-
-    &:hover {
-      background: variables.$serverBandHover;
-    }
   }
 
   &.toneError .method {

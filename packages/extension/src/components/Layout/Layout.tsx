@@ -1,9 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import cn from 'classnames';
-import { Resizable, ResizeCallback } from 're-resizable';
 import { useRequestContext } from '~/logic/HTTPArchive/HttpArchiveContext';
 import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
-import { useCacheContext } from '~/logic/CacheContext/CacheContext';
 import { ViewMode } from '~/logic/SettingsContext/ViewMode';
 import { ListView } from '~/logic/SettingsContext/ListView';
 import useEffectiveViewMode from '~/logic/common/useEffectiveViewMode';
@@ -19,19 +17,13 @@ import ZeroCase from './ZeroCase';
 import DrillDownNav from './DrillDownNav';
 import styles from './layout.scss';
 
-const minDrawerWidth = 280;
-
 const Layout = () => {
   const layoutRef = useRef<HTMLDivElement>(null);
   const { selected, requests, serverRequestsCount, clearSelection } = useRequestContext();
   const hasRows = !!requests.length || !!serverRequestsCount;
   const { isDarkTheme, listView } = useSettingsContext();
   const isTable = listView === ListView.Table;
-  const { drawerWidth, updateDrawerWidth } = useCacheContext();
   const viewMode = useEffectiveViewMode();
-  const isOverlay = viewMode === ViewMode.Drawer || viewMode === ViewMode.DrillDown;
-  // Every in-place style closes on Escape, like the table's overlay layouts.
-  const closesOnEscape = isTable ? isOverlay : true;
 
   useEffect(() => {
     const body = document.getElementsByTagName('body')[0];
@@ -43,7 +35,8 @@ const Layout = () => {
   }, [isDarkTheme]);
 
   useEffect(() => {
-    if (!closesOnEscape || !selected) {
+    // Escape closes the selection in every style and layout.
+    if (!selected) {
       return undefined;
     }
 
@@ -59,14 +52,10 @@ const Layout = () => {
     document.addEventListener('keydown', handleKeyDown);
 
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [closesOnEscape, selected]);
-
-  const handleDrawerResizeStop: ResizeCallback = (event, direction, elementRef) => {
-    updateDrawerWidth(elementRef.offsetWidth);
-  };
+  }, [selected]);
 
   const renderDetail = () => {
-    if (!selected || viewMode === ViewMode.Accordion) {
+    if (!selected) {
       return null;
     }
 
@@ -75,36 +64,6 @@ const Layout = () => {
         <div className={styles.bottomContainer}>
           <RequestDetail isAlwaysTabbed />
         </div>
-      );
-    }
-
-    if (viewMode === ViewMode.Drawer) {
-      return (
-        <Resizable
-          className={styles.drawer}
-          enable={{
-            top: false,
-            right: false,
-            bottom: false,
-            left: true,
-            topRight: false,
-            bottomRight: false,
-            bottomLeft: false,
-            topLeft: false
-          }}
-          minWidth={minDrawerWidth}
-          maxWidth="90%"
-          defaultSize={{
-            width: drawerWidth,
-            height: '100%'
-          }}
-          onResizeStop={handleDrawerResizeStop}
-          handleClasses={{
-            left: styles.drawerResizeHandle
-          }}
-        >
-          <RequestDetail />
-        </Resizable>
       );
     }
 

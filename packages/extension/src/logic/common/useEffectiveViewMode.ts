@@ -1,28 +1,19 @@
-import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
 import { ViewMode } from '~/logic/SettingsContext/ViewMode';
 import useMediaQuery from './useMediaQuery';
 import { compactQuery, portraitQuery } from './breakpoints';
 import useIsNarrowLayout from './useIsNarrowLayout';
 
-// The layout actually rendered, never Auto.
+// Beside the list when wide, below it when narrow or tall, over it when very narrow.
 const useEffectiveViewMode = (): ViewMode => {
-  const { viewMode } = useSettingsContext();
   const isNarrowLayout = useIsNarrowLayout();
   const isCompactLayout = useMediaQuery(compactQuery);
   const isPortrait = useMediaQuery(portraitQuery);
-  if (viewMode === ViewMode.Auto) {
-    if (isCompactLayout) {
-      return ViewMode.DrillDown;
-    }
 
-    return isNarrowLayout || isPortrait ? ViewMode.Stacked : ViewMode.Panes;
+  if (isCompactLayout) {
+    return ViewMode.DrillDown;
   }
 
-  if (isNarrowLayout && (viewMode === ViewMode.Panes || viewMode === ViewMode.Drawer)) {
-    return ViewMode.Stacked;
-  }
-
-  return viewMode;
+  return isNarrowLayout || isPortrait ? ViewMode.Stacked : ViewMode.Panes;
 };
 
 export default useEffectiveViewMode;

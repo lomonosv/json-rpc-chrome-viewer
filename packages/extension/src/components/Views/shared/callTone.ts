@@ -1,8 +1,8 @@
 import { IRequest } from '~/logic/HTTPArchive/IRequest';
 import { Slowness, getCallFailure, getSlowness } from '~/logic/HTTPArchive/summary';
 
-// One colour per meaning, as everywhere in the panel: red error, blue server
-// and in-flight, green websocket and success, amber slow and mock.
+// One colour per meaning, as everywhere in the panel: red error, blue in-flight,
+// amber slow and mock. Success, server and websocket calls stay neutral.
 export enum CallTone {
   Error = 'toneError',
   Pending = 'tonePending',

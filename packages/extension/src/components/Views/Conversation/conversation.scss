@@ -121,7 +121,7 @@
 
   &.isPush {
     border-style: dashed;
-    border-color: color-mix(in srgb, var(--jr-green) 45%, transparent);
+    border-color: variables.$borderStrongColor;
   }
 }
 

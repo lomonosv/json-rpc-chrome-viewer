@@ -31,7 +31,6 @@ export interface IChoice<T> {
   key: T;
   label: string;
   hint?: string;
-  preview?: React.ReactNode;
 }
 
 interface IChoiceProps<T> {
@@ -66,34 +65,6 @@ export const Segmented = <T extends string | number>({
           onChange={() => onChange(option.key)}
         />
         {option.label}
-      </label>
-    ))}
-  </div>
-);
-
-export const Tiles = <T extends string | number>({
-  name,
-  label,
-  value,
-  options,
-  isDisabled = false,
-  onChange
-}: IChoiceProps<T>) => (
-  <div className={cn(styles.tiles, { [styles.isDisabled]: isDisabled })} role="radiogroup" aria-label={label}>
-    {options.map((option) => (
-      <label key={String(option.key)} className={cn(styles.tile, { [styles.isChecked]: option.key === value })}>
-        <input
-          type="radio"
-          name={name}
-          checked={option.key === value}
-          disabled={isDisabled}
-          onChange={() => onChange(option.key)}
-        />
-        <span className={styles.tilePreview} aria-hidden="true">
-          {option.preview}
-        </span>
-        <span className={styles.tileLabel}>{option.label}</span>
-        {option.hint && <span className={styles.tileHint}>{option.hint}</span>}
       </label>
     ))}
   </div>

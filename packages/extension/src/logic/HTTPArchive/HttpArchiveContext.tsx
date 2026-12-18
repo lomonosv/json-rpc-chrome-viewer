@@ -12,7 +12,8 @@ import {
   getPreparedServerRequests,
   getRequestLabel,
   matchesFilter,
-  parseJsonRpcMessage
+  parseJsonRpcMessage,
+  getUrlOrigin
 } from '~/logic/HTTPArchive/filters';
 import { IRequest } from '~/logic/HTTPArchive/IRequest';
 import { IListRow } from '~/logic/HTTPArchive/IListRow';
@@ -134,6 +135,14 @@ const getSortValue = (request: IRequest, field: SortField): string | number => {
   }
 };
 
+export interface IHiddenCounts {
+  http: number;
+  websocket: number;
+  server: number;
+}
+
+const noHiddenCounts: IHiddenCounts = { http: 0, websocket: 0, server: 0 };
+
 const useRequest = () => {
   const [selected, setSelected] = useState<IRequest>(null);
   const [filter, setFilter] = useState<string>('');
@@ -142,6 +151,9 @@ const useRequest = () => {
   const [sortField, setSortField] = useState<SortField>(SortField.Waterfall);
   const [sortDirection, setSortDirection] = useState<SortDirection>(SortDirection.Asc);
   const [serverRequestsCount, setServerRequestsCount] = useState<number>(0);
+  // Calls left out by an include toggle alone (not by the text filter), so the
+  // footer can say so: the toggles are no longer on screen.
+  const [hiddenCounts, setHiddenCounts] = useState<IHiddenCounts>(noHiddenCounts);
   const [listRows, setListRows] = useState<IListRow[]>([]);
   const [serverGroupToggles, setServerGroupToggles] = useState<{
     basis: ServerGroupState;
@@ -385,10 +397,14 @@ const useRequest = () => {
         return;
       }
 
+      // The relayed calls come from the page's own fetch, so the frame that
+      // sent them is the origin they were made from (the CORS tag).
+      const pageOrigin = sender.origin ?? getUrlOrigin(sender.url);
+
       if (message.type === MessageType.InterceptedRequest) {
         requestsRef.current = [
           ...requestsRef.current,
-          ...getPreparedInterceptedRequest(message.payload as IInterceptedRequestPayload)
+          ...getPreparedInterceptedRequest(message.payload as IInterceptedRequestPayload, pageOrigin)
         ];
 
         setRequests(requestsRef.current);
@@ -402,7 +418,7 @@ const useRequest = () => {
           findCompletedIndex(requestsRef.current, payload.url, payload.id, payload.startTime) !== -1;
 
         if (!isAlreadyCompleted) {
-          requestsRef.current = [...requestsRef.current, getPreparedPendingRequest(payload)];
+          requestsRef.current = [...requestsRef.current, getPreparedPendingRequest(payload, pageOrigin)];
 
           setRequests(requestsRef.current);
         }
@@ -411,7 +427,7 @@ const useRequest = () => {
       }
 
       if (message.type === MessageType.ObservedRequest) {
-        const completed = getPreparedObservedRequest(message.payload as IObservedRequestPayload);
+        const completed = getPreparedObservedRequest(message.payload as IObservedRequestPayload, pageOrigin);
 
         requestsRef.current = mergeCompletedRequests(requestsRef.current, completed);
 
@@ -459,6 +475,20 @@ const useRequest = () => {
   }, [requests, filteredRequests, selected]);
 
   useEffect(() => {
+    const hidden = { ...noHiddenCounts };
+
+    requests.forEach((request) => {
+      if (request.isWebSocket) {
+        hidden.websocket += includeWebsocketLogs ? 0 : 1;
+      } else if (request.isServerSide) {
+        hidden.server += includeServerLogs ? 0 : 1;
+      } else if (request.requestJSON) {
+        hidden.http += includeJsonRpcLogs ? 0 : 1;
+      }
+    });
+
+    setHiddenCounts(hidden);
+
     const filteredRequests = requests
       .filter((request) => {
         if (request.isWebSocket) {
@@ -556,6 +586,7 @@ const useRequest = () => {
     sortDirection,
     toggleSort,
     serverRequestsCount,
+    hiddenCounts,
     toggleServerGroup,
     selected,
     filter,

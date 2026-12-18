@@ -1,16 +1,12 @@
-import React, { ChangeEventHandler, useMemo } from 'react';
+import React, { ChangeEventHandler } from 'react';
 import cn from 'classnames';
-import Input from '~/components/common/Input';
 import JsonTextarea from '~/components/common/JsonTextarea';
-import JsonViewer from '~/components/common/JsonViewer';
-import { ExpandTreeState } from '~/components/common/JsonViewer/ExpandTreeState';
 import {
   IInterceptorRule,
   InterceptorResponseType,
   interceptorResponseTypeOptions
 } from '~/logic/Interceptor/IInterceptorRule';
-import { RuleIssue, errorTemplate, formatRuleBody, getRuleStatus, isValidRuleBody } from '~/logic/Interceptor/rules';
-import { formatDuration } from '~/logic/HTTPArchive/summary';
+import { RuleIssue, errorTemplate, formatRuleBody, isValidRuleBody } from '~/logic/Interceptor/rules';
 import { IRuleReach } from './useCapturedCalls';
 import styles from './interceptor.scss';
 
@@ -25,10 +21,6 @@ interface IComponentProps {
   onTurnOn: () => void;
 }
 
-// JSON-RPC errors usually ride a 200, so 200 leads for both response types.
-const statusPresets = [200, 400, 429, 500, 503];
-const delayPresets = [0, 300, 1000, 3000, 10000];
-
 const toNumber = (value: string, fallback: number): number => {
   const parsed = parseInt(value, 10);
 
@@ -38,25 +30,28 @@ const toNumber = (value: string, fallback: number): number => {
 const getState = (rule: IInterceptorRule, issue: RuleIssue, isMasterOn: boolean): { tone: string; text: string } => {
   if (!rule.isEnabled) return { tone: 'off', text: 'Rule is off' };
   if (issue) return { tone: 'warning', text: issue };
-  if (!isMasterOn) return { tone: 'off', text: 'Ready - interception is off' };
+  if (!isMasterOn) return { tone: 'ready', text: 'Ready' };
 
-  return { tone: 'live', text: 'Live - answering matching calls' };
+  return { tone: 'live', text: 'Answering matching calls' };
 };
 
+const getReachText = ({ matched, mocked }: IRuleReach): string => {
+  if (!matched) return 'no captured call matches yet';
+
+  const covers = `covers ${matched} captured ${matched === 1 ? 'call' : 'calls'}`;
+
+  return mocked ? `${covers}, ${mocked} already mocked` : covers;
+};
+
+// One plain form: method, where it applies, what it answers. Everything a rule
+// can do is visible at once; nothing is behind a preset or a preview.
 const RuleEditor = ({ rule, issue, reach, isMasterOn, onChange, onDuplicate, onRemove, onTurnOn }: IComponentProps) => {
   const isBodyValid = isValidRuleBody(rule.body);
   const isError = rule.responseType === InterceptorResponseType.Error;
   const state = getState(rule, issue, isMasterOn);
   const fieldId = (field: string) => `rule-${field}`;
   const change = (patch: Partial<IInterceptorRule>) => onChange(rule.id, patch);
-
-  // What the page receives: the envelope findRule's caller builds, with an id
-  // the real call supplies at the time.
-  const preview = useMemo(() => {
-    if (!isBodyValid) return null;
-
-    return { jsonrpc: '2.0', id: '‹request id›', [rule.responseType]: JSON.parse(rule.body) };
-  }, [rule.body, rule.responseType, isBodyValid]);
+  const hasErrorShape = isBodyValid && /"code"\s*:/.test(rule.body);
 
   const handleMethodChange: ChangeEventHandler<HTMLInputElement> = (e) => change({ method: e.target.value });
   const handleUrlChange: ChangeEventHandler<HTMLInputElement> = (e) => change({ url: e.target.value });
@@ -66,19 +61,9 @@ const RuleEditor = ({ rule, issue, reach, isMasterOn, onChange, onDuplicate, onR
   const handleBodyChange: ChangeEventHandler<HTMLTextAreaElement> = (e) => change({ body: e.target.value });
   const handleResponseTypeChange: ChangeEventHandler<HTMLInputElement> = (e) =>
     change({ responseType: e.target.value as InterceptorResponseType });
-  const hasErrorShape = isBodyValid && /"code"\s*:/.test(rule.body);
 
   return (
     <section className={styles.editor} aria-label={`Rule ${rule.method || 'untitled'}`}>
-      {!isMasterOn && (
-        <div className={styles.offNotice}>
-          <span>Interception is off - this rule is saved, but nothing is answered until you turn it on.</span>
-          <button type="button" className={styles.secondaryButton} onClick={onTurnOn}>
-            Turn on
-          </button>
-        </div>
-      )}
-
       <header className={styles.editorHeader}>
         <label className={styles.switch} title={rule.isEnabled ? 'Disable rule' : 'Enable rule'}>
           <input
@@ -102,58 +87,52 @@ const RuleEditor = ({ rule, issue, reach, isMasterOn, onChange, onDuplicate, onR
             onChange={handleMethodChange}
           />
         </label>
-        <span className={cn(styles.stateTag, styles[state.tone])}>
-          <span className={styles.stateDot} aria-hidden="true" />
-          {state.text}
-        </span>
         <span className={styles.editorActions}>
-          <button type="button" className={styles.ghostButton} onClick={() => onDuplicate(rule.id)}>
+          <button type="button" className={styles.textButton} onClick={() => onDuplicate(rule.id)}>
             Duplicate
           </button>
-          <button type="button" className={cn(styles.ghostButton, styles.isDanger)} onClick={() => onRemove(rule.id)}>
+          <button type="button" className={cn(styles.textButton, styles.isDanger)} onClick={() => onRemove(rule.id)}>
             Delete
           </button>
         </span>
       </header>
 
-      <div className={styles.editorScroll}>
-        <div className={styles.blocks}>
-          <section className={styles.block}>
-            <h3 className={styles.blockTitle}>Match</h3>
-            <p className={styles.blockHint}>
-              Exact method, or <code>*</code> as a wildcard - <code>eth_*</code>, <code>user.*</code>.
-            </p>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor={fieldId('url')}>
-                URL contains
-              </label>
-              <Input
-                wrapperClassName={styles.inputGrow}
-                name={fieldId('url')}
-                placeholder="any url"
-                className={styles.textInput}
-                value={rule.url}
-                onChange={handleUrlChange}
-              />
-            </div>
-            <p className={cn(styles.reach, { [styles.isEmpty]: !reach.matched })}>
-              {reach.matched
-                ? `Covers ${reach.matched} captured ${reach.matched === 1 ? 'call' : 'calls'} in this session`
-                : 'No captured call matches yet'}
-              {!!reach.mocked && <span className={styles.reachMocked}> · {reach.mocked} already mocked</span>}
-            </p>
-          </section>
+      <p className={cn(styles.status, styles[state.tone])}>
+        <span className={styles.stateDot} aria-hidden="true" />
+        <span>
+          {state.text} · {getReachText(reach)}
+        </span>
+        {!isMasterOn && (
+          <>
+            <span className={styles.statusMuted}>· interception is off</span>
+            <button type="button" className={styles.linkButton} onClick={onTurnOn}>
+              Turn on
+            </button>
+          </>
+        )}
+      </p>
 
-          <section className={styles.block}>
-            <h3 className={styles.blockTitle}>Response</h3>
+      <div className={styles.editorScroll}>
+        <div className={styles.fields}>
+          <label className={cn(styles.field, styles.isWide)} htmlFor={fieldId('url')}>
+            <span className={styles.fieldLabel}>URL contains</span>
+            <input
+              id={fieldId('url')}
+              className={styles.textInput}
+              placeholder="any url"
+              value={rule.url}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={handleUrlChange}
+            />
+          </label>
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>Respond with</span>
             <div className={styles.segmented} role="radiogroup" aria-label="Respond with">
               {interceptorResponseTypeOptions.map((option) => (
                 <label
                   key={option.key}
-                  className={cn(styles.segment, {
-                    [styles.isChecked]: rule.responseType === option.key,
-                    [styles.isErrorSegment]: option.key === InterceptorResponseType.Error
-                  })}
+                  className={cn(styles.segment, { [styles.isChecked]: rule.responseType === option.key })}
                 >
                   <input
                     type="radio"
@@ -166,111 +145,56 @@ const RuleEditor = ({ rule, issue, reach, isMasterOn, onChange, onDuplicate, onR
                 </label>
               ))}
             </div>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor={fieldId('status')}>
-                HTTP status
-              </label>
-              <div className={styles.presetRow}>
-                <Input
-                  name={fieldId('status')}
-                  title="Clamped to 200-599"
-                  className={styles.numberInput}
-                  value={String(rule.status)}
-                  onChange={handleStatusChange}
-                />
-                {statusPresets.map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    className={cn(styles.preset, { [styles.isChecked]: rule.status === status })}
-                    onClick={() => change({ status })}
-                  >
-                    {status}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor={fieldId('delay')}>
-                Delay
-              </label>
-              <div className={styles.presetRow}>
-                <span className={styles.inputWithSuffix}>
-                  <Input
-                    name={fieldId('delay')}
-                    className={styles.numberInput}
-                    value={String(rule.delay)}
-                    onChange={handleDelayChange}
-                  />
-                  <span className={styles.fieldSuffix}>ms</span>
-                </span>
-                {delayPresets.map((delay) => (
-                  <button
-                    key={delay}
-                    type="button"
-                    className={cn(styles.preset, { [styles.isChecked]: rule.delay === delay })}
-                    onClick={() => change({ delay })}
-                  >
-                    {delay ? formatDuration(delay) : 'none'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div className={styles.bodyRow}>
-          <section className={cn(styles.block, styles.bodyBlock)}>
-            <div className={styles.blockHeader}>
-              <h3 className={styles.blockTitle}>{isError ? 'Error object' : 'Result value'}</h3>
-              <span className={cn(styles.validity, { [styles.isInvalid]: !isBodyValid })}>
-                {isBodyValid ? 'Valid JSON' : 'Not valid JSON - the rule stays inactive'}
-              </span>
-              {isError && !hasErrorShape && (
-                <button type="button" className={styles.ghostButton} onClick={() => change({ body: errorTemplate })}>
-                  Use error template
-                </button>
-              )}
-              <button
-                type="button"
-                className={styles.ghostButton}
-                disabled={!isBodyValid}
-                onClick={() => change({ body: formatRuleBody(rule.body) })}
-              >
-                Format
-              </button>
-            </div>
-            <JsonTextarea
-              name={fieldId('body')}
-              className={styles.bodyEditor}
-              value={rule.body}
-              isInvalid={!isBodyValid}
-              onChange={handleBodyChange}
+          </div>
+          <label className={styles.field} htmlFor={fieldId('status')}>
+            <span className={styles.fieldLabel}>HTTP status</span>
+            <input
+              id={fieldId('status')}
+              className={cn(styles.textInput, styles.numberInput)}
+              title="Clamped to 200-599"
+              inputMode="numeric"
+              value={String(rule.status)}
+              onChange={handleStatusChange}
             />
-          </section>
-
-          <section className={cn(styles.block, styles.previewBlock)}>
-            <div className={styles.blockHeader}>
-              <h3 className={styles.blockTitle}>The page receives</h3>
-            </div>
-            <div className={styles.previewMeta}>
-              <span className={cn(styles.previewPill, { [styles.isErrorStatus]: getRuleStatus(rule) >= 400 })}>
-                HTTP {getRuleStatus(rule)}
-              </span>
-              <span className={styles.previewPill}>
-                {rule.delay ? `after ${formatDuration(rule.delay)}` : 'at once'}
-              </span>
-              <span className={styles.previewPill}>never hits the network</span>
-            </div>
-            <div className={styles.previewBody}>
-              {preview ? (
-                <JsonViewer src={preview} expandTreeState={ExpandTreeState.Expanded} />
-              ) : (
-                <p className={styles.previewEmpty}>Fix the JSON to see the response.</p>
-              )}
-            </div>
-          </section>
+          </label>
+          <label className={styles.field} htmlFor={fieldId('delay')}>
+            <span className={styles.fieldLabel}>Delay, ms</span>
+            <input
+              id={fieldId('delay')}
+              className={cn(styles.textInput, styles.numberInput)}
+              inputMode="numeric"
+              value={String(rule.delay)}
+              onChange={handleDelayChange}
+            />
+          </label>
         </div>
+
+        <div className={styles.bodyHeader}>
+          <span className={styles.fieldLabel}>{isError ? 'Error object' : 'Result value'}</span>
+          {!isBodyValid && <span className={styles.invalid}>Not valid JSON - the rule stays inactive</span>}
+          <span className={styles.bodyActions}>
+            {isError && !hasErrorShape && (
+              <button type="button" className={styles.linkButton} onClick={() => change({ body: errorTemplate })}>
+                Use error template
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.linkButton}
+              disabled={!isBodyValid}
+              onClick={() => change({ body: formatRuleBody(rule.body) })}
+            >
+              Format
+            </button>
+          </span>
+        </div>
+        <JsonTextarea
+          name={fieldId('body')}
+          className={styles.bodyEditor}
+          value={rule.body}
+          isInvalid={!isBodyValid}
+          onChange={handleBodyChange}
+        />
       </div>
     </section>
   );

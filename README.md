@@ -23,15 +23,15 @@ Every JSON-RPC call to a given endpoint hits the same URL with the same method (
 
 **Inspect**
 
-- **Four list styles**, switched from the toolbar or the command palette and remembered: **Table** (columns and waterfall), **Inspector** (a dense list where the selected call opens in place with its timing), **Conversation** (each call as a request and its reply) and **Timeline** (one lane per method on a zoomable time axis)
+- **Four list styles**, switched in Settings or the command palette and remembered: **Table** (columns and waterfall), **Inspector** (a dense list where the selected call opens in place with its timing), **Conversation** (each call as a request and its reply) and **Timeline** (one lane per method on a zoomable time axis)
 - **Command palette** (`⌘K` / `Ctrl+K`) - jump to any method, switch style, flip the include toggles, mock or copy the selected call
 - Side-by-side request and response panes with a collapsible JSON tree
 - **Collapsed nodes show a preview** of what they hold - `key: value, …` instead of an anonymous `...`
 - **Convert a response to TypeScript types** with one click
 - **Resend a request** after editing its body
 - Copy request or response to the clipboard, or **copy a method name** straight from its row
-- Error and unparseable-response rows are colour-coded
-- **CORS badge** for cross-origin calls, **WebSocket badge** for socket messages
+- A quiet, one-line list: colour is kept for what needs a look - red for errors, amber for slow calls and mocks
+- **CORS tag** on calls to another origin - compared by scheme, host and port, so subdomains and other ports count
 
 **Navigate**
 
@@ -63,8 +63,8 @@ Every JSON-RPC call to a given endpoint hits the same URL with the same method (
 - Dark and light themes, following the DevTools theme by default
 - ~35 selectable JSON tree viewer colour themes
 - Configurable default JSON tree open state, separately for HTTP and WebSocket messages - and when set to Expanded, how many levels deep to open
-- **Request view** - Panes (default), with the request list beside a fixed request/response pane, or **Accordion**, where selecting a row expands its request and response inline, directly underneath it in the list
-- **Adapts to a narrow panel** - docked to the side, the toolbar folds its least-used toggles away, the list drops to the Method column alone, and Panes falls back to Accordion. Nothing is written to your settings, so widening the panel restores everything
+- **The detail finds its own place** - beside the list on a wide panel, below it on a narrow one, over it when very narrow
+- **Adapts to a narrow panel** - docked to the side, the list drops to the Method column alone and Keep log folds away. Nothing is written to your settings, so widening the panel restores everything
 
 ## Install
 
@@ -94,7 +94,7 @@ See [Environment](#environment) for optional crash reporting.
 2. Select the **JSON-RPC Chrome Viewer** panel.
 3. Trigger some traffic. Requests appear as they complete; WebSocket messages appear as they arrive.
 
-Select a row to see its request and response. The toolbar holds the search field, its scope selector and a **Aa** case-sensitivity toggle; the gear icon opens Settings.
+Select a row to see its request and response; <kbd>Esc</kbd> closes it. The toolbar holds clear, the search field (with its scope selector and an **Aa** case-sensitivity toggle), Keep log, the interceptor and Settings. Which kinds of call are shown - HTTP, WebSocket, server-side - is set in Settings; the footer says when calls are hidden and shows them in one click.
 
 A request is treated as JSON-RPC when it is a POST with an `application/json` body containing `"jsonrpc": "2.0"`. WebSocket frames are matched the same way.
 
@@ -102,12 +102,12 @@ A request is treated as JSON-RPC when it is a POST with an `application/json` bo
 
 The dialog is organised into tabs, each holding a couple of grouped panels.
 
-| Tab             | Setting                                                                                                                                                                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Preferences     | **General**: Keep log · Autoscroll to the latest request<br>**Filters**: Include JSON-RPC logs · Include WebSocket logs · Include server-side logs (needs [server-logger](https://www.npmjs.com/package/@json-rpc-chrome-viewer/server-logger)) |
-| Appearance      | **Layout**: Request view (Panes / Accordion) · Theme · Server calls group (Collapsed / Expanded)<br>**Request row**: Show url for each request · CORS badge · Websocket badge<br>**Columns**: Waterfall, Status, Size, Time                     |
-| JSON Viewer     | **JSON tree**: Theme · Open state · Expand level (shown only when Open state is Expanded) · Preview collapsed nodes<br>**Websocket messages**: Open state                                                                                       |
-| Troubleshooting | Resilient capture (patch fetch in page)                                                                                                                                                                                                         |
+| Tab             | Setting                                                                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Capture         | **Session**: Keep log · Follow new calls<br>**Show**: JSON-RPC over HTTP · WebSocket messages · Server-side calls (needs [server-logger](https://www.npmjs.com/package/@json-rpc-chrome-viewer/server-logger)) |
+| Display         | **Appearance**: Theme · List style<br>**Table**: Endpoint · CORS tag · Waterfall, Status, Size and Time columns<br>**Server calls**: Groups start (Collapsed / Expanded)                                       |
+| JSON            | **JSON tree**: Colours · Opens · Depth (shown only when Opens is Expanded) · Preview collapsed nodes<br>**WebSocket messages**: Opens                                                                          |
+| Troubleshooting | Resilient capture (read calls inside the page)                                                                                                                                                                 |
 
 Search scope and case sensitivity live in the toolbar rather than this dialog, but persist the same way.
 

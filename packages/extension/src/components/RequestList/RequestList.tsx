@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import cn from 'classnames';
-import { Resizable, ResizeCallback } from 're-resizable';
+import { Resizable } from 're-resizable';
 import { useRequestContext } from '~/logic/HTTPArchive/HttpArchiveContext';
 import { SortDirection, SortField } from '~/logic/HTTPArchive/SortField';
 import { useCacheContext } from '~/logic/CacheContext/CacheContext';
@@ -12,7 +12,6 @@ import useNamespaceHighlight from './useNamespaceHighlight';
 import { getTimeline } from './timeline';
 import Header from '~/components/common/Header';
 import Request from './Request';
-import RequestDetail from '~/components/RequestDetail';
 import useColumnResize from './useColumnResize';
 import useColumnReorder from './useColumnReorder';
 import useVisibleColumns from './useVisibleColumns';
@@ -80,8 +79,6 @@ const RequestList = ({ className }: IComponentProps) => {
   const {
     requestListSectionWidth,
     updateRequestListSectionWidth,
-    accordionSectionHeight,
-    updateAccordionSectionHeight,
     stackedListHeight,
     updateStackedListHeight,
     columnWidths,
@@ -95,7 +92,6 @@ const RequestList = ({ className }: IComponentProps) => {
   const [revealingGroupId, setRevealingGroupId] = useState<string>(null);
   const revealTimerRef = useRef<number>(null);
   const viewMode = useEffectiveViewMode();
-  const isAccordionView = viewMode === ViewMode.Accordion;
   const isSideBySide = !!selected && viewMode === ViewMode.Panes;
   const isStackedAbove = !!selected && viewMode === ViewMode.Stacked;
 
@@ -237,10 +233,6 @@ const RequestList = ({ className }: IComponentProps) => {
     updateRequestListSectionWidth(resizableRef.current.size.width);
   };
 
-  const handleAccordionResizeStop: ResizeCallback = (event, direction, elementRef) => {
-    updateAccordionSectionHeight(elementRef.offsetHeight);
-  };
-
   return (
     <Resizable
       ref={resizableRef}
@@ -311,6 +303,7 @@ const RequestList = ({ className }: IComponentProps) => {
                     [styles.isGroupExpanded]: row.group.isExpanded
                   })}
                 />
+                <span className={styles.serverGroupTag}>Server</span>
                 <span className={styles.serverGroupLabel}>{row.group.label}</span>
                 <span className={styles.serverGroupCount}>
                   {row.group.count} {row.group.count === 1 ? 'call' : 'calls'}
@@ -318,40 +311,13 @@ const RequestList = ({ className }: IComponentProps) => {
               </button>
             ) : (
               // Keyed by identity: a positional key moves row state to another request.
-              <React.Fragment key={row.request.uuid}>
-                <Request
-                  item={row.request}
-                  timeline={timeline}
-                  now={now}
-                  revealIndex={revealIndexes.get(row.request.uuid)}
-                />
-                {isAccordionView && selected?.uuid === row.request.uuid && (
-                  <Resizable
-                    className={styles.accordionDetail}
-                    enable={{
-                      top: false,
-                      right: false,
-                      bottom: true,
-                      left: false,
-                      topRight: false,
-                      bottomRight: false,
-                      bottomLeft: false,
-                      topLeft: false
-                    }}
-                    minHeight={120}
-                    defaultSize={{
-                      width: '100%',
-                      height: accordionSectionHeight
-                    }}
-                    onResizeStop={handleAccordionResizeStop}
-                    handleClasses={{
-                      bottom: styles.accordionResizeHandle
-                    }}
-                  >
-                    <RequestDetail />
-                  </Resizable>
-                )}
-              </React.Fragment>
+              <Request
+                key={row.request.uuid}
+                item={row.request}
+                timeline={timeline}
+                now={now}
+                revealIndex={revealIndexes.get(row.request.uuid)}
+              />
             )
           )}
         </div>

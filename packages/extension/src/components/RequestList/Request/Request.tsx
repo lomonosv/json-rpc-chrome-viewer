@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
 import { useRequestContext } from '~/logic/HTTPArchive/HttpArchiveContext';
 import { useSettingsContext } from '~/logic/SettingsContext/SettingsContext';
-import useEffectiveViewMode from '~/logic/common/useEffectiveViewMode';
-import { ViewMode } from '~/logic/SettingsContext/ViewMode';
 import { useInterceptorContext } from '~/logic/Interceptor/InterceptorContext';
 import useEditRequestModal from './EditRequestModal/useEditRequestModal';
 import Button from '~/components/common/Button';
@@ -28,6 +26,9 @@ import { IRequest } from '~/logic/HTTPArchive/IRequest';
 import styles from './request.scss';
 
 const rowStaggerMs = 18;
+
+// The scheme is noise in a list of endpoints; the title keeps the full url.
+const getShortUrl = (url: string): string => url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
 const maxStaggeredRows = 10;
 
 interface IComponentProps {
@@ -39,23 +40,14 @@ interface IComponentProps {
 
 const Request = ({ item, timeline, now, revealIndex }: IComponentProps) => {
   const rowRef = useRef<HTMLDivElement>(null);
-  const { selected, setSelected, clearSelection } = useRequestContext();
+  const { selected, setSelected } = useRequestContext();
   const isSelected = item.uuid === selected?.uuid;
-  const {
-    showCorsBadge,
-    showWebsocketBadge,
-    showRequestUrl: showRequestUrlSetting,
-    compactRows
-  } = useSettingsContext();
-  const showRequestUrl = showRequestUrlSetting && !compactRows;
-  const isAccordionView = useEffectiveViewMode() === ViewMode.Accordion;
+  const { showRequestUrl, showCorsBadge } = useSettingsContext();
   const visibleColumns = useVisibleColumns();
-  const isDimmed = isAccordionView && !!selected && !isSelected;
   // Resend fires from the inspected page and interceptor rules patch the page's
   // fetch, so neither can act on a call the server made: its url may not even
   // be reachable from the browser.
   const isReplayable = !item.isWebSocket && !item.isPending && !item.isServerSide;
-  const isAccordionSelected = isAccordionView && isSelected;
   const isRevealing = typeof revealIndex === 'number';
   const requestError = getCallFailure(item);
   // A failed transport is an error, not merely an unparsed body.
@@ -79,7 +71,7 @@ const Request = ({ item, timeline, now, revealIndex }: IComponentProps) => {
     }
 
     if (item.isPending) {
-      return field === SortField.Status ? <span className={cn(styles.statusPill, styles.isPending)}>Pending</span> : '';
+      return field === SortField.Status ? <span className={styles.isPendingStatus}>Pending</span> : '';
     }
 
     if (item.isWebSocket) {
@@ -89,7 +81,7 @@ const Request = ({ item, timeline, now, revealIndex }: IComponentProps) => {
     if (field === SortField.Status) {
       const status = Math.ceil(item.response.status);
 
-      return <span className={cn(styles.statusPill, styles[getStatusTone(status)])}>{status}</span>;
+      return <span className={styles[getStatusTone(status)]}>{status}</span>;
     }
 
     if (field === SortField.Size) {
@@ -100,20 +92,29 @@ const Request = ({ item, timeline, now, revealIndex }: IComponentProps) => {
     return Math.ceil(item.time);
   };
 
-  const renderError = () => (
-    <div className={styles.errorLine} title={`${getErrorSummary(item)}\n${item.request.url}`}>
-      {requestError.code && <span className={styles.errorCode}>{requestError.code}</span>}
-      <span className={styles.errorMessage}>{requestError.message}</span>
-    </div>
-  );
-
-  const handleClick = () => {
-    if (isAccordionView && isSelected) {
-      clearSelection();
-
-      return;
+  // One line per call: the error, or else the endpoint, follows the method.
+  const renderSecondary = () => {
+    if (requestError) {
+      return (
+        <span className={styles.errorLine} title={`${getErrorSummary(item)}\n${item.request.url}`}>
+          {requestError.code && <span className={styles.errorCode}>{requestError.code}</span>}
+          <span className={styles.errorMessage}>{requestError.message}</span>
+        </span>
+      );
     }
 
+    if (!showRequestUrl) {
+      return null;
+    }
+
+    return (
+      <span className={styles.url} title={item.request.url}>
+        {getShortUrl(item.request.url)}
+      </span>
+    );
+  };
+
+  const handleClick = () => {
     setSelected(item);
   };
 
@@ -137,13 +138,8 @@ const Request = ({ item, timeline, now, revealIndex }: IComponentProps) => {
       ref={rowRef}
       className={cn(styles.requestWrapper, {
         [styles.isRevealing]: isRevealing,
-        [styles.isServerRow]: item.isServerSide,
-        [styles.isMockRow]: item.isIntercepted,
         [styles.isSelected]: isSelected,
-        [styles.isCompact]: compactRows,
-        [styles.isAccordionSelected]: isAccordionSelected,
-        [styles.isDimmed]: isDimmed,
-        [styles.isPendingRow]: item.isPending && !isDimmed,
+        [styles.isPendingRow]: item.isPending,
         [styles.error]: item.isError || isFailedHttp,
         [styles.responseNotParsed]: item.isWarning && !isFailedHttp
       })}
@@ -153,69 +149,50 @@ const Request = ({ item, timeline, now, revealIndex }: IComponentProps) => {
       onClick={handleClick}
     >
       <div className={styles.methodWrapper}>
-        <div className={styles.method} title={getRequestLabel(item)}>
-          {!showRequestUrl && item.isWebSocket && (
-            <div
-              className={cn(styles.badgeMessageType, {
-                [styles.income]: item.websocketMessageType === 'income',
-                [styles.outcome]: item.websocketMessageType === 'outcome'
-              })}
-            />
-          )}
-          {item.isIntercepted && <div className={cn(styles.badge, styles.isIntercepted)} />}
-          {item.isServerSide && (
-            <div
-              className={cn(styles.badge, styles.isServerSide)}
-              title="Called by the server while answering a request, not by the browser"
-            />
-          )}
-          <span className={styles.methodLabel} data-method-label>
-            {getRequestLabel(item)}
+        {item.isWebSocket && (
+          <span
+            className={styles.direction}
+            title={item.websocketMessageType === 'income' ? 'Received over WebSocket' : 'Sent over WebSocket'}
+          >
+            {item.websocketMessageType === 'income' ? '↓' : '↑'}
           </span>
-          {compactRows && requestError && renderError()}
-          <div className={styles.rowActions} onClick={(e) => e.stopPropagation()}>
-            <CopyButton text={getRequestLabel(item)} hint="Copy method name" className={styles.rowActionButton} />
-            {isReplayable && (
-              <Button title="Resend Request" onClick={handleResendButtonClick} className={styles.rowActionButton}>
-                <Icon type={IconType.Update}></Icon>
-              </Button>
-            )}
-            {isReplayable && (
-              <Button
-                title="Add interceptor rule from this response"
-                onClick={handleAddInterceptorRuleClick}
-                className={cn(styles.rowActionButton, { [styles.isRuleAdded]: isRuleAdded })}
-              >
-                <Icon type={IconType.Interceptor}></Icon>
-              </Button>
-            )}
-          </div>
-        </div>
-        {(showRequestUrl || (requestError && !compactRows)) && (
-          <div className={styles.urlRow}>
-            <div className={cn(styles.badge, { [styles.isCors]: showRequestUrl && item.isCors && showCorsBadge })} />
-            <div
-              className={cn(styles.badge, {
-                [styles.isWebsocket]: showRequestUrl && item.isWebSocket && showWebsocketBadge
-              })}
-            />
-            {showRequestUrl && item.isWebSocket && (
-              <div
-                className={cn(styles.badgeMessageType, {
-                  [styles.income]: item.websocketMessageType === 'income',
-                  [styles.outcome]: item.websocketMessageType === 'outcome'
-                })}
-              />
-            )}
-            {requestError ? (
-              renderError()
-            ) : (
-              <div className={styles.url}>
-                <span>{item.request.url}</span>
-              </div>
-            )}
-          </div>
         )}
+        {item.isIntercepted && (
+          <span className={cn(styles.tag, styles.isMock)} title="Answered by an interceptor rule">
+            Mock
+          </span>
+        )}
+        {item.isServerSide && (
+          <span className={styles.tag} title="Called by the server while answering a request, not by the browser">
+            Server
+          </span>
+        )}
+        <span className={styles.methodLabel} title={getRequestLabel(item)} data-method-label>
+          {getRequestLabel(item)}
+        </span>
+        {showCorsBadge && item.isCors && (
+          <span className={styles.tag} title="Cross-origin: sent to another origin than the page that made it">
+            CORS
+          </span>
+        )}
+        {renderSecondary()}
+        <div className={styles.rowActions} onClick={(e) => e.stopPropagation()}>
+          <CopyButton text={getRequestLabel(item)} hint="Copy method name" className={styles.rowActionButton} />
+          {isReplayable && (
+            <Button title="Resend request" onClick={handleResendButtonClick} className={styles.rowActionButton}>
+              <Icon type={IconType.Update}></Icon>
+            </Button>
+          )}
+          {isReplayable && (
+            <Button
+              title="Mock this response"
+              onClick={handleAddInterceptorRuleClick}
+              className={cn(styles.rowActionButton, { [styles.isRuleAdded]: isRuleAdded })}
+            >
+              <Icon type={IconType.Interceptor}></Icon>
+            </Button>
+          )}
+        </div>
       </div>
       <div className={styles.meta}>
         {visibleColumns.map((field) => (

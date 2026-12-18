@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { DevToolsTheme, ExtensionTheme, JsonViewerTheme } from '~/logic/SettingsContext/Theme';
-import { ViewMode, isViewMode } from '~/logic/SettingsContext/ViewMode';
 import { ListView, isListView } from '~/logic/SettingsContext/ListView';
 import { ServerGroupState } from '~/logic/SettingsContext/ServerGroupState';
 import { ExpandTreeState } from '~/components/common/JsonViewer/ExpandTreeState';
@@ -17,9 +16,7 @@ const defaultIncludeServerLogsValue = true;
 const defaultSearchScopeValue = SearchScope.Method;
 const defaultCaseSensitiveSearchValue = false;
 const defaultShowRequestUrlValue = true;
-const defaultCompactRowsValue = false;
 const defaultShowCorsBadgeValue = true;
-const defaultShowWebsocketBadgeValue = true;
 const defaultExtensionThemeValue = ExtensionTheme.System;
 const defaultExpandTreeStateValue = ExpandTreeState.Default;
 const defaultExpandLevelValue = expandAllLevels;
@@ -31,7 +28,6 @@ const defaultShowWaterfallColumnValue = true;
 const defaultShowStatusColumnValue = true;
 const defaultShowSizeColumnValue = true;
 const defaultShowTimeColumnValue = true;
-const defaultViewModeValue = ViewMode.Auto;
 const defaultServerGroupStateValue = ServerGroupState.Collapsed;
 // Table stays the default so nobody's panel changes under them.
 const defaultListViewValue = ListView.Table;
@@ -48,9 +44,7 @@ const useSettings = () => {
   const [searchScope, setSearchScope] = useState<SearchScope>(defaultSearchScopeValue);
   const [caseSensitiveSearch, setCaseSensitiveSearch] = useState<boolean>(defaultCaseSensitiveSearchValue);
   const [showRequestUrl, setShowRequestUrl] = useState<boolean>(defaultShowRequestUrlValue);
-  const [compactRows, setCompactRows] = useState<boolean>(defaultCompactRowsValue);
   const [showCorsBadge, setShowCorsBadge] = useState<boolean>(defaultShowCorsBadgeValue);
-  const [showWebsocketBadge, setShowWebsocketBadge] = useState<boolean>(defaultShowWebsocketBadgeValue);
   const [expandTreeState, setExpandTreeState] = useState<ExpandTreeState>(defaultExpandTreeStateValue);
   const [expandLevel, setExpandLevel] = useState<number>(defaultExpandLevelValue);
   const [expandedWebsocketMessagesState, setExpandedWebsocketMessagesState] = useState<ExpandTreeState>(
@@ -64,7 +58,6 @@ const useSettings = () => {
   const [showStatusColumn, setShowStatusColumn] = useState<boolean>(defaultShowStatusColumnValue);
   const [showSizeColumn, setShowSizeColumn] = useState<boolean>(defaultShowSizeColumnValue);
   const [showTimeColumn, setShowTimeColumn] = useState<boolean>(defaultShowTimeColumnValue);
-  const [viewMode, setViewMode] = useState<ViewMode>(defaultViewModeValue);
   const [serverGroupState, setServerGroupState] = useState<ServerGroupState>(defaultServerGroupStateValue);
   const [listView, setListView] = useState<ListView>(defaultListViewValue);
   const [resilientCapture, setResilientCapture] = useState<boolean>(defaultResilientCaptureValue);
@@ -85,9 +78,7 @@ const useSettings = () => {
     getConfig('settings_searchScope', defaultSearchScopeValue).then(setSearchScope);
     getConfig('settings_caseSensitiveSearch', defaultCaseSensitiveSearchValue).then(setCaseSensitiveSearch);
     getConfig('settings_showRequestUrl', defaultShowRequestUrlValue).then(setShowRequestUrl);
-    getConfig('settings_compactRows', defaultCompactRowsValue).then(setCompactRows);
     getConfig('settings_showCorsBadge', defaultShowCorsBadgeValue).then(setShowCorsBadge);
-    getConfig('settings_showWebsocketBadge', defaultShowWebsocketBadgeValue).then(setShowWebsocketBadge);
     getConfig('settings_expandTreeState', defaultExpandTreeStateValue).then(setExpandTreeState);
     getConfig('settings_expandLevel', defaultExpandLevelValue).then(setExpandLevel);
     getConfig('settings_showCollapsedPreview', defaultShowCollapsedPreviewValue).then(setShowCollapsedPreview);
@@ -101,9 +92,6 @@ const useSettings = () => {
     getConfig('settings_showStatusColumn', defaultShowStatusColumnValue).then(setShowStatusColumn);
     getConfig('settings_showSizeColumn', defaultShowSizeColumnValue).then(setShowSizeColumn);
     getConfig('settings_showTimeColumn', defaultShowTimeColumnValue).then(setShowTimeColumn);
-    getConfig('settings_viewMode', defaultViewModeValue).then((stored) =>
-      setViewMode(isViewMode(stored) ? stored : defaultViewModeValue)
-    );
     getConfig('settings_serverGroupState', defaultServerGroupStateValue).then(setServerGroupState);
     getConfig('settings_resilientCapture', defaultResilientCaptureValue).then(setResilientCapture);
     getConfig('settings_listView', defaultListViewValue).then((stored) =>
@@ -146,19 +134,9 @@ const useSettings = () => {
     setConfig({ settings_showRequestUrl });
   };
 
-  const handleCompactRowsChange = (settings_compactRows: boolean) => {
-    setCompactRows(settings_compactRows);
-    setConfig({ settings_compactRows });
-  };
-
   const handleShowCorsBadgeChange = (settings_showCorsBadge: boolean) => {
     setShowCorsBadge(settings_showCorsBadge);
     setConfig({ settings_showCorsBadge });
-  };
-
-  const handleShowWebsocketBadgeChange = (settings_showWebsocketBadge: boolean) => {
-    setShowWebsocketBadge(settings_showWebsocketBadge);
-    setConfig({ settings_showWebsocketBadge });
   };
 
   const handleExpandTreeStateChange = (settings_expandTreeState: ExpandTreeState) => {
@@ -216,11 +194,6 @@ const useSettings = () => {
     setConfig({ settings_showTimeColumn });
   };
 
-  const handleViewModeChange = (settings_viewMode: ViewMode) => {
-    setViewMode(settings_viewMode);
-    setConfig({ settings_viewMode });
-  };
-
   const handleServerGroupStateChange = (settings_serverGroupState: ServerGroupState) => {
     setServerGroupState(settings_serverGroupState);
     setConfig({ settings_serverGroupState });
@@ -245,9 +218,7 @@ const useSettings = () => {
     caseSensitiveSearch,
     expandedWebsocketMessagesState,
     showRequestUrl,
-    compactRows,
     showCorsBadge,
-    showWebsocketBadge,
     expandTreeState,
     expandLevel,
     showCollapsedPreview,
@@ -258,7 +229,6 @@ const useSettings = () => {
     showStatusColumn,
     showSizeColumn,
     showTimeColumn,
-    viewMode,
     serverGroupState,
     resilientCapture,
     listView,
@@ -273,9 +243,7 @@ const useSettings = () => {
     setCaseSensitiveSearch: handleCaseSensitiveSearchChange,
     setExpandedWebsocketMessagesState: handleExpandedWebsocketMessagesStateChange,
     setShowRequestUrl: handleShowRequestUrlChange,
-    setCompactRows: handleCompactRowsChange,
     setShowCorsBadge: handleShowCorsBadgeChange,
-    setShowWebsocketBadge: handleShowWebsocketBadgeChange,
     setExpandTreeState: handleExpandTreeStateChange,
     setExpandLevel: handleExpandLevelChange,
     setShowCollapsedPreview: handleShowCollapsedPreviewChange,
@@ -286,7 +254,6 @@ const useSettings = () => {
     setShowStatusColumn: handleShowStatusColumnChange,
     setShowSizeColumn: handleShowSizeColumnChange,
     setShowTimeColumn: handleShowTimeColumnChange,
-    setViewMode: handleViewModeChange,
     setServerGroupState: handleServerGroupStateChange,
     setResilientCapture: handleResilientCaptureChange,
     setListView: handleListViewChange

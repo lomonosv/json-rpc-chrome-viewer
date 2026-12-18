@@ -128,6 +128,7 @@ window.process = { env: {} };
         url,
         headers: [
           { name: 'content-type', value: 'application/json' },
+          { name: 'origin', value: 'https://app.example.com' },
           { name: 'referer', value: 'https://app.example.com/dashboard' }
         ],
         postData: { mimeType: 'application/json', text: rpc(id, method, params) }

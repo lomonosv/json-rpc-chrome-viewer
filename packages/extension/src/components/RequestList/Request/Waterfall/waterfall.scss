@@ -1,6 +1,5 @@
 @use '../../../common/variables';
 
-// Taller than the bar so its glow has room.
 .waterfall {
   position: relative;
   flex: 1;
@@ -10,12 +9,11 @@
 
 .bar {
   position: absolute;
-  top: 3px;
-  height: 8px;
+  top: 4px;
+  height: 6px;
   min-width: 2px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, variables.$accent, variables.$cyan);
-  box-shadow: 0 0 8px variables.$accentGlow;
+  border-radius: 2px;
+  background: variables.$accent;
   // Linear and one clock tick long (RequestList), so in-flight growth is steady.
   @include variables.motion {
     transition:
@@ -48,17 +46,16 @@
 
 // Declared after .bar, which it is applied together with.
 .tick {
-  top: 1px;
+  top: 2px;
   width: 2px;
-  height: 12px;
+  height: 10px;
   border-radius: 1px;
-  background: variables.$success;
-  box-shadow: 0 0 8px variables.$greenGlow;
+  background: variables.$mutedColor;
 }
 
 .isPending {
   background-color: variables.$accent;
-  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 55%), transparent);
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 45%), transparent);
   background-repeat: no-repeat;
   background-size: 40% 100%;
   opacity: 0.85;

@@ -8,7 +8,6 @@ $fontMono: var(--jr-font-mono);
 $background: var(--jr-bg);
 $surface: var(--jr-surface);
 $surfaceRaised: var(--jr-surface-raised);
-$rowAltBackground: var(--jr-row-alt);
 $hoverBackground: var(--jr-hover);
 $selectedBackground: var(--jr-selected);
 $borderColor: var(--jr-border);
@@ -24,10 +23,6 @@ $accentSoft: var(--jr-accent-soft);
 $accentText: var(--jr-accent-text);
 
 $serverBand: var(--jr-server-band);
-$serverBandHover: var(--jr-server-band-hover);
-$serverRowBackground: var(--jr-server-row);
-$serverRowAltBackground: var(--jr-server-row-alt);
-$serverEdge: var(--jr-server-edge);
 
 $error: var(--jr-red);
 $errorSoft: var(--jr-red-soft);
@@ -38,13 +33,11 @@ $slowCall: var(--jr-amber);
 $verySlowCall: var(--jr-amber-strong);
 
 $interceptorAccent: var(--jr-amber);
-$mockBadge: var(--jr-mock-bg);
-$mockBadgeText: var(--jr-mock-text);
+$amberSoft: var(--jr-amber-soft);
 
 $overlay: var(--jr-overlay);
 $popoverShadow: var(--jr-shadow-pop);
 $cardShadow: var(--jr-shadow-card);
-$barShadow: var(--jr-shadow-bar);
 
 $searchHighlightBackground: var(--jr-highlight-bg);
 $searchHighlightColor: var(--jr-highlight-text);
@@ -89,17 +82,6 @@ $waterfallColumnPadding: 8px;
   }
 }
 
-$wash: var(--jr-wash);
-$glass: var(--jr-glass);
-$accentGlow: var(--jr-accent-glow);
-$selectGlow: var(--jr-select-glow);
-$cyan: var(--jr-cyan);
-$amberSoft: var(--jr-amber-soft);
-$amberGlow: var(--jr-amber-glow);
-$redRow: var(--jr-red-row);
-$redGlow: var(--jr-red-glow);
-$greenGlow: var(--jr-green-glow);
-
 $easeOut: cubic-bezier(0.22, 1, 0.36, 1);
 
 @mixin motion {
@@ -108,7 +90,8 @@ $easeOut: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-// Buttons. On the shared Button (<a>) apply them with a doubled class.
+// Buttons: flat, one height, one radius. On the shared Button apply them with a
+// doubled class.
 // The linter cannot see where a mixin is included, so it flags `&` as unscoped.
 /* stylelint-disable nesting-selector-no-missing-scoping-root */
 @mixin buttonBase {
@@ -117,12 +100,11 @@ $easeOut: cubic-bezier(0.22, 1, 0.36, 1);
   justify-content: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 8px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: $radius;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-weight: 500;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -130,13 +112,7 @@ $easeOut: cubic-bezier(0.22, 1, 0.36, 1);
   user-select: none;
   transition:
     background-color 0.12s,
-    border-color 0.12s,
-    box-shadow 0.12s,
-    transform 0.08s;
-
-  &:active {
-    transform: translateY(0.5px);
-  }
+    border-color 0.12s;
 
   &:focus-visible {
     outline: 2px solid $accent;
@@ -147,44 +123,35 @@ $easeOut: cubic-bezier(0.22, 1, 0.36, 1);
 @mixin primaryButton {
   @include buttonBase;
 
-  border: 1px solid color-mix(in srgb, var(--jr-accent) 78%, #000);
+  border: 1px solid transparent;
   background-color: $accent;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 22%),
-    0 1px 2px rgb(0 0 0 / 22%);
   color: #fff;
   fill: #fff;
 
   &:hover {
-    background-color: color-mix(in srgb, var(--jr-accent) 88%, #fff);
+    background-color: color-mix(in srgb, var(--jr-accent) 90%, #fff);
     color: #fff;
     fill: #fff;
   }
 
   &:active {
-    background-color: color-mix(in srgb, var(--jr-accent) 88%, #000);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 25%);
+    background-color: color-mix(in srgb, var(--jr-accent) 90%, #000);
   }
 }
 
 @mixin secondaryButton {
   @include buttonBase;
 
-  border: 1px solid $borderStrongColor;
-  background-color: $surfaceRaised;
-  box-shadow: var(--jr-shadow-button);
+  border: 1px solid $borderColor;
+  background-color: transparent;
   color: $highLightedColor;
   fill: $highLightedColor;
 
   &:hover {
-    border-color: color-mix(in srgb, var(--jr-text) 28%, transparent);
-    background-color: color-mix(in srgb, var(--jr-surface-raised) 92%, var(--jr-text));
+    border-color: $borderStrongColor;
+    background-color: $hoverBackground;
     color: $highLightedColor;
     fill: $highLightedColor;
-  }
-
-  &:active {
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 15%);
   }
 }
 
@@ -197,7 +164,7 @@ $easeOut: cubic-bezier(0.22, 1, 0.36, 1);
   width: 26px;
   height: 26px;
   padding: 0;
-  border-radius: 7px;
+  border-radius: $radius;
   color: $mutedColor;
   fill: $mutedColor;
   cursor: pointer;
@@ -209,10 +176,6 @@ $easeOut: cubic-bezier(0.22, 1, 0.36, 1);
     background-color: $hoverBackground;
     color: $highLightedColor;
     fill: $highLightedColor;
-  }
-
-  &:active {
-    transform: translateY(0.5px);
   }
 
   > i {

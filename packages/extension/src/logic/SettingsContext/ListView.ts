@@ -16,7 +16,7 @@ export const listViewLabels: Record<ListView, string> = {
 };
 
 export const listViewDescriptions: Record<ListView, string> = {
-  [ListView.Table]: 'Columns, sorting and the layout below',
+  [ListView.Table]: 'Sortable columns with the selected call beside or below',
   [ListView.Inspector]: 'A dense list; the selected call opens in place',
   [ListView.Conversation]: 'Each call as a request and its reply',
   [ListView.Timeline]: 'Lanes per method on one zoomable time axis'

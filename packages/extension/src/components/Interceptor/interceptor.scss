@@ -1,10 +1,16 @@
 @use '../common/variables';
 
-// --- Toolbar button --------------------------------------------------------
+// --- Toolbar button ----------------------------------------------------------
 
-.interceptorButton {
-  height: 14px;
-  margin-right: 10px;
+// Doubled to beat Button's own colour rule.
+.interceptorButton.interceptorButton {
+  @include variables.iconButton;
+
+  // Toolbar icons are larger than the mixin's close-button size.
+  > i {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 // Amber while armed: there is no API to badge an extension panel's tab.
@@ -14,20 +20,16 @@
 
   &.isActive {
     fill: variables.$interceptorAccent;
-    filter: drop-shadow(0 0 4px variables.$amberGlow);
-
-    @include variables.motion {
-      animation: armed-breathe 2.4s ease-in-out infinite;
-    }
   }
 }
 
-// --- Tones -----------------------------------------------------------------
+// --- Tones -------------------------------------------------------------------
 // live: answering (amber, the mock colour) · ready: valid, interception off ·
-// warning: enabled but cannot answer · off: switched off.
+// warning: enabled but cannot answer · off: switched off. One custom property,
+// so a dot, a label and a switch all read the same state.
 
 .live {
-  --state: var(--jr-mock-bg);
+  --state: var(--jr-amber);
 }
 
 .ready {
@@ -45,8 +47,8 @@
 .stateDot {
   flex: none;
   box-sizing: border-box;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--state);
 
@@ -57,17 +59,11 @@
 
   .warning & {
     border: 1.5px solid var(--state);
-    background: color-mix(in srgb, var(--state) 30%, transparent);
-  }
-
-  .live & {
-    @include variables.motion {
-      animation: live-ping 1.8s ease-out infinite;
-    }
+    background: none;
   }
 }
 
-// --- Page ------------------------------------------------------------------
+// --- Page --------------------------------------------------------------------
 
 .interceptorWrapper {
   position: fixed;
@@ -78,15 +74,8 @@
   background: variables.$background;
   color: variables.$color;
 
-  // Armed, the whole page warms up a little: the state you must not miss.
-  // Not the `live` tone class: every dot inside would read it as its own.
-  &.isArmed {
-    background:
-      radial-gradient(ellipse 60% 280px at 50% -60px, variables.$amberSoft, transparent 70%), variables.$background;
-  }
-
   @include variables.motion {
-    animation: page-in 0.18s variables.$easeOut;
+    animation: page-in 0.15s variables.$easeOut;
   }
 }
 
@@ -94,112 +83,44 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 14px;
-  height: 48px;
-  padding: 0 10px 0 14px;
+  gap: 12px;
+  height: 40px;
+  padding: 0 8px 0 16px;
   border-bottom: 1px solid variables.$borderColor;
-  background: variables.$glass;
-  box-shadow: variables.$barShadow;
 }
 
 .pageTitle {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
   color: variables.$highLightedColor;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
-// Clipped here, not on .pageTitle, which would cut the mark's glow into a box.
-.pageTitleText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.titleMark {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--jr-mock-bg), variables.$verySlowCall);
-  box-shadow: 0 0 14px variables.$amberGlow;
-  fill: #1a1200;
-
-  i {
-    width: 13px;
-    height: 13px;
-  }
-}
-
-// The master switch, as a pill that says what it means.
 .master {
-  position: relative;
   display: inline-flex;
-  flex: none;
   align-items: center;
-  gap: 9px;
-  height: 32px;
-  padding: 0 14px 0 4px;
-  border: 1px solid variables.$borderStrongColor;
-  border-radius: 999px;
-  background: variables.$surfaceRaised;
+  gap: 8px;
+  margin-left: auto;
+  color: variables.$mutedColor;
   cursor: pointer;
-  transition:
-    border-color 0.25s,
-    box-shadow 0.25s;
+  user-select: none;
 
   input {
     position: absolute;
-    inset: 0;
-    z-index: 1;
-    margin: 0;
     opacity: 0;
-    cursor: inherit;
+    pointer-events: none;
   }
 
-  &:has(input:focus-visible) {
-    outline: 2px solid variables.$accent;
-    outline-offset: 2px;
+  &.live .masterLabel {
+    color: variables.$interceptorAccent;
   }
 
-  &.live {
-    border-color: color-mix(in srgb, var(--jr-mock-bg) 65%, transparent);
-    box-shadow: 0 0 18px -4px variables.$amberGlow;
-  }
-
-  &.warning {
-    border-color: color-mix(in srgb, var(--jr-amber) 45%, transparent);
-  }
-
-  .switchTrack {
-    width: 40px;
-    height: 24px;
-
-    &::after {
-      width: 18px;
-      height: 18px;
-    }
-  }
-
-  input:checked + .switchTrack::after {
-    transform: translateX(16px);
+  &.warning .masterLabel {
+    color: variables.$interceptorAccent;
   }
 }
 
 .masterLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: variables.$highLightedColor;
-  font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -207,7 +128,18 @@
   @include variables.iconButton;
 }
 
-// --- Switch (a real checkbox, visually replaced) ----------------------------
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// --- Switches ----------------------------------------------------------------
+// Real checkboxes visually replaced. The master switch turns amber when on,
+// since on means mocking; a rule's own switch is amber too, for the same reason.
 
 .switch {
   position: relative;
@@ -221,152 +153,99 @@
     z-index: 1;
     margin: 0;
     opacity: 0;
-    cursor: inherit;
+    cursor: pointer;
   }
 }
 
 .switchTrack {
   position: relative;
   flex: none;
-  width: 34px;
-  height: 20px;
+  width: 28px;
+  height: 16px;
   border-radius: 999px;
   background: variables.$borderStrongColor;
-  transition:
-    background 0.25s variables.$easeOut,
-    box-shadow 0.25s;
+  transition: background-color 0.15s variables.$easeOut;
 
   &::after {
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 14px;
-    height: 14px;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
     content: '';
-    transition: transform 0.25s variables.$easeOut;
+    transition: transform 0.15s variables.$easeOut;
   }
 }
 
 .switch input:checked + .switchTrack,
 .master input:checked + .switchTrack {
-  background: linear-gradient(135deg, var(--jr-mock-bg), variables.$verySlowCall);
-  box-shadow: 0 0 12px variables.$amberGlow;
+  background: variables.$interceptorAccent;
+
+  &::after {
+    transform: translateX(12px);
+  }
 }
 
-.switch input:checked + .switchTrack::after {
-  transform: translateX(14px);
-}
-
-.switch input:focus-visible + .switchTrack {
+.switch input:focus-visible + .switchTrack,
+.master input:focus-visible + .switchTrack {
   outline: 2px solid variables.$accent;
   outline-offset: 2px;
 }
 
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-// --- Workspace -------------------------------------------------------------
+// --- Workspace ---------------------------------------------------------------
 
 .workspace {
-  display: grid;
+  display: flex;
   flex: 1 1 auto;
-  grid-template-columns: 272px minmax(0, 1fr);
   min-height: 0;
 
   @include variables.narrowLayout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    flex-direction: column;
   }
 }
 
 .sidebar {
   display: flex;
+  flex: none;
   flex-direction: column;
+  width: 240px;
   min-height: 0;
   border-right: 1px solid variables.$borderColor;
-  background: variables.$surface;
 
   @include variables.narrowLayout {
-    max-height: 220px;
-    border-right: 0;
+    width: auto;
+    max-height: 40%;
+    border-right: none;
     border-bottom: 1px solid variables.$borderColor;
   }
 }
 
 .sidebarTop {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  padding: 12px 12px 6px;
-}
-
-.search {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 30px;
-  box-sizing: border-box;
-  padding: 0 10px;
-  border: 1px solid variables.$borderColor;
-  border-radius: 8px;
-  outline: none;
-  background: variables.$background;
-  color: variables.$highLightedColor;
-
-  &::placeholder {
-    color: variables.$dimColor;
-  }
-
-  &:focus {
-    border-color: variables.$accent;
-    box-shadow: 0 0 0 2px variables.$accentSoft;
-  }
+  padding: 10px 10px 6px;
 }
 
 .addButton {
-  @include variables.primaryButton;
-  @include variables.plusGlyph;
+  @include variables.secondaryButton;
 
-  width: 30px;
-  height: 30px;
-  padding: 0;
+  width: 100%;
 }
 
 .sidebarScroll {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0 8px 12px;
+  padding: 0 6px 10px;
   overflow-y: auto;
 }
 
 .sidebarTitle {
-  margin: 0;
-  padding: 12px 6px 6px;
+  margin: 10px 6px 4px;
   color: variables.$dimColor;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.sidebarEmpty {
-  margin: 0;
-  padding: 8px 6px;
-  color: variables.$dimColor;
+  font-size: 11px;
 }
 
 .ruleList {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -375,34 +254,29 @@
 .ruleItem {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   box-sizing: border-box;
   width: 100%;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: 9px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: variables.$radius;
   background: none;
-  color: variables.$color;
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color 0.12s,
-    border-color 0.12s;
 
   &:hover {
     background: variables.$hoverBackground;
   }
 
-  &.isSelected {
-    border-color: variables.$borderStrongColor;
-    background: variables.$surfaceRaised;
-    box-shadow: variables.$cardShadow;
-  }
-
   &:focus-visible {
     outline: 2px solid variables.$accent;
-    outline-offset: 1px;
+    outline-offset: -2px;
+  }
+
+  &.isSelected {
+    background: variables.$selectedBackground;
   }
 }
 
@@ -418,8 +292,7 @@
   overflow: hidden;
   color: variables.$highLightedColor;
   font-family: variables.$fontMono;
-  font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 
@@ -427,11 +300,6 @@
     color: variables.$dimColor;
     font-family: variables.$fontSans;
     font-style: italic;
-    font-weight: 500;
-  }
-
-  .off & {
-    color: variables.$mutedColor;
   }
 }
 
@@ -443,45 +311,12 @@
   white-space: nowrap;
 
   .warning & {
-    color: variables.$slowCall;
+    color: variables.$interceptorAccent;
   }
-}
-
-.errorFlag {
-  flex: none;
-  padding: 0 5px;
-  border-radius: 4px;
-  background: variables.$errorSoft;
-  color: variables.$error;
-  font-family: variables.$fontMono;
-  font-size: 9.5px;
-  font-weight: 600;
-  line-height: 16px;
 }
 
 .suggestions {
-  margin-top: 6px;
-
-  &.isLarge {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-    max-width: 520px;
-    margin-top: 22px;
-
-    .sidebarTitle {
-      width: 100%;
-      text-align: center;
-    }
-
-    .suggestion {
-      width: auto;
-      border: 1px solid variables.$borderColor;
-      border-radius: 999px;
-      background: variables.$surfaceRaised;
-    }
-  }
+  margin-top: 8px;
 }
 
 .suggestion {
@@ -490,233 +325,126 @@
   gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 8px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: variables.$radius;
   background: none;
   color: variables.$mutedColor;
   font: inherit;
   text-align: left;
   cursor: pointer;
 
-  &:hover {
-    background: variables.$amberSoft;
-    color: variables.$highLightedColor;
+  &::before {
+    color: variables.$dimColor;
+    content: '+';
+  }
 
-    .suggestionPlus {
-      border-color: var(--jr-mock-bg);
-      color: variables.$slowCall;
-    }
+  &:hover {
+    background: variables.$hoverBackground;
+    color: variables.$highLightedColor;
   }
 
   &:focus-visible {
     outline: 2px solid variables.$accent;
-    outline-offset: 1px;
-  }
-}
-
-.suggestionPlus {
-  @include variables.plusGlyph;
-
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  box-sizing: border-box;
-  border: 1px dashed variables.$borderStrongColor;
-  border-radius: 5px;
-
-  &::before {
-    width: 8px;
-    height: 8px;
-    background:
-      linear-gradient(currentcolor, currentcolor) center / 8px 1.4px no-repeat,
-      linear-gradient(currentcolor, currentcolor) center / 1.4px 8px no-repeat;
+    outline-offset: -2px;
   }
 }
 
 .suggestionMethod {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   font-family: variables.$fontMono;
-  font-size: 11.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .suggestionCount {
   flex: none;
-  margin-left: auto;
   color: variables.$dimColor;
-  font-family: variables.$fontMono;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .main {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
 
-// --- Welcome (no rule selected) --------------------------------------------
+// --- Empty state -------------------------------------------------------------
 
 .welcome {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
   gap: 10px;
-  padding: 32px 24px;
-  overflow-y: auto;
-  text-align: center;
-}
+  max-width: 440px;
+  padding: 32px 28px;
 
-.welcomeMark {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 6px;
-  border-radius: 15px;
-  background: linear-gradient(135deg, var(--jr-mock-bg), variables.$verySlowCall);
-  box-shadow: 0 10px 34px -6px variables.$amberGlow;
-  fill: #1a1200;
-
-  i {
-    width: 22px;
-    height: 22px;
+  .suggestions {
+    align-self: stretch;
+    margin-top: 12px;
   }
 }
 
 .welcomeTitle {
   margin: 0;
   color: variables.$highLightedColor;
-  font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .welcomeText {
-  max-width: 440px;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: variables.$mutedColor;
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-
-.welcomeHint {
-  margin: 10px 0 0;
-  color: variables.$dimColor;
+  line-height: 1.5;
 }
 
 .primaryButton {
   @include variables.primaryButton;
-  @include variables.plusGlyph;
-
-  height: 32px;
-  padding: 0 16px;
 }
 
-.secondaryButton {
-  @include variables.secondaryButton;
-
-  height: 26px;
-}
-
-.ghostButton {
-  @include variables.buttonBase;
-
-  height: 26px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  background: none;
-  color: variables.$mutedColor;
-  font-weight: 500;
-
-  &:hover:not(:disabled) {
-    border-color: variables.$borderColor;
-    background: variables.$hoverBackground;
-    color: variables.$highLightedColor;
-  }
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  &.isDanger:hover {
-    border-color: color-mix(in srgb, var(--jr-red) 35%, transparent);
-    background: variables.$errorSoft;
-    color: variables.$error;
-  }
-}
-
-// --- Editor ----------------------------------------------------------------
+// --- Editor ------------------------------------------------------------------
 
 .editor {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-
-  @include variables.motion {
-    animation: page-in 0.18s variables.$easeOut;
-  }
-}
-
-.offNotice {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 18px;
-  border-bottom: 1px solid variables.$borderColor;
-  background: variables.$surface;
-  color: variables.$mutedColor;
-
-  > span {
-    flex: 1 1 auto;
-  }
 }
 
 .editorHeader {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px 12px;
-  padding: 12px 14px 12px 18px;
-  border-bottom: 1px solid variables.$borderColor;
+  gap: 12px;
+  padding: 14px 20px 4px;
 }
 
 .methodField {
-  flex: 1 1 260px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .methodInput {
   box-sizing: border-box;
   width: 100%;
-  height: 36px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 8px;
+  margin-left: -8px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: variables.$radius;
   outline: none;
-  background: none;
+  background: transparent;
   color: variables.$highLightedColor;
   font-family: variables.$fontMono;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+  font-size: 15px;
+  font-weight: 500;
 
   &::placeholder {
     color: variables.$dimColor;
-    font-weight: 500;
   }
 
   &:hover {
@@ -725,24 +453,8 @@
 
   &:focus {
     border-color: variables.$accent;
-    background: variables.$background;
-    box-shadow: 0 0 0 3px variables.$accentSoft;
+    box-shadow: 0 0 0 2px variables.$accentSoft;
   }
-}
-
-.stateTag {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--state) 40%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--state) 12%, transparent);
-  color: variables.$highLightedColor;
-  font-size: 11.5px;
-  font-weight: 500;
 }
 
 .editorActions {
@@ -751,228 +463,161 @@
   gap: 2px;
 }
 
+.textButton {
+  height: 26px;
+  padding: 0 8px;
+  border: none;
+  border-radius: variables.$radius;
+  background: none;
+  color: variables.$mutedColor;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: variables.$hoverBackground;
+    color: variables.$highLightedColor;
+  }
+
+  &.isDanger:hover {
+    color: variables.$error;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+  }
+}
+
+.status {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 20px 12px 60px;
+  border-bottom: 1px solid variables.$borderColor;
+  color: variables.$mutedColor;
+  font-size: 11.5px;
+
+  &.warning > span:nth-child(2) {
+    color: variables.$interceptorAccent;
+  }
+}
+
+.statusMuted {
+  color: variables.$dimColor;
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: variables.$accentText;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    color: variables.$dimColor;
+    text-decoration: none;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$accent;
+  }
+}
+
 .editorScroll {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 14px;
   min-height: 0;
-  padding: 16px 18px 20px;
+  padding: 16px 20px 20px;
   overflow-y: auto;
 }
 
-.blocks,
-.bodyRow {
+.fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: end;
   gap: 14px;
+  margin-bottom: 18px;
 
   @include variables.narrowLayout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+    grid-template-columns: 1fr 1fr;
 
-.bodyRow {
-  flex: 1 0 auto;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  min-height: 300px;
-}
-
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 14px 16px 16px;
-  border: 1px solid variables.$borderColor;
-  border-radius: 12px;
-  background: variables.$surfaceRaised;
-  box-shadow: variables.$cardShadow;
-}
-
-.blockHeader {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 26px;
-
-  .blockTitle {
-    margin-right: auto;
-  }
-}
-
-.blockTitle {
-  margin: 0;
-  color: variables.$dimColor;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.blockHint {
-  margin: -4px 0 0;
-  color: variables.$mutedColor;
-  font-size: 11.5px;
-
-  code {
-    padding: 0 4px;
-    border-radius: 4px;
-    background: variables.$surface;
-    color: variables.$highLightedColor;
-    font-family: variables.$fontMono;
+    .isWide {
+      grid-column: 1 / -1;
+    }
   }
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
 }
 
 .fieldLabel {
-  color: variables.$mutedColor;
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-.inputGrow {
-  width: 100%;
+  color: variables.$dimColor;
+  font-size: 11px;
 }
 
 .textInput {
   box-sizing: border-box;
   width: 100%;
-  height: 30px;
-  padding: 0 10px;
-  font-family: variables.$fontMono;
-}
-
-.numberInput {
-  box-sizing: border-box;
-  width: 76px;
-  height: 28px;
+  height: 26px;
   padding: 0 8px;
-  font-family: variables.$fontMono;
-  font-variant-numeric: tabular-nums;
-}
-
-.inputWithSuffix {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-
-  .numberInput {
-    padding-right: 26px;
-  }
-}
-
-.fieldSuffix {
-  position: absolute;
-  right: 8px;
-  color: variables.$dimColor;
-  font-size: 11px;
-  pointer-events: none;
-}
-
-.presetRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-}
-
-.preset {
-  height: 24px;
-  padding: 0 9px;
   border: 1px solid variables.$borderColor;
-  border-radius: 999px;
-  background: none;
-  color: variables.$mutedColor;
+  border-radius: variables.$radius;
+  outline: none;
+  background: variables.$background;
+  color: variables.$highLightedColor;
   font-family: variables.$fontMono;
-  font-size: 11px;
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    border-color 0.12s,
-    color 0.12s;
+  transition: border-color 0.12s;
+
+  &::placeholder {
+    color: variables.$dimColor;
+    font-family: variables.$fontSans;
+  }
 
   &:hover {
     border-color: variables.$borderStrongColor;
-    color: variables.$highLightedColor;
   }
 
-  &.isChecked {
-    border-color: color-mix(in srgb, var(--jr-accent) 50%, transparent);
-    background: variables.$accentSoft;
-    color: variables.$accentText;
-  }
-
-  &:focus-visible {
-    outline: 2px solid variables.$accent;
-    outline-offset: 1px;
+  &:focus {
+    border-color: variables.$accent;
+    box-shadow: 0 0 0 2px variables.$accentSoft;
   }
 }
 
-.reach {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 2px 0 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: variables.$amberSoft;
-  color: variables.$highLightedColor;
-  font-size: 11.5px;
-
-  &::before {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--jr-mock-bg);
-    content: '';
-  }
-
-  &.isEmpty {
-    background: variables.$surface;
-    color: variables.$dimColor;
-
-    &::before {
-      background: variables.$dimColor;
-    }
-  }
-}
-
-.reachMocked {
-  color: variables.$mutedColor;
+.numberInput {
+  width: 80px;
+  font-variant-numeric: tabular-nums;
 }
 
 .segmented {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  align-self: flex-start;
-  padding: 3px;
-  border: 1px solid variables.$borderColor;
-  border-radius: 9px;
-  background: variables.$surface;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: variables.$radius;
+  background: variables.$hoverBackground;
 }
 
 .segment {
   position: relative;
   display: grid;
   place-items: center;
-  min-width: 78px;
-  height: 26px;
+  height: 22px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: variables.$radiusSmall;
   color: variables.$mutedColor;
-  font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
 
   input {
     position: absolute;
@@ -982,6 +627,10 @@
     cursor: inherit;
   }
 
+  &:hover {
+    color: variables.$highLightedColor;
+  }
+
   &:has(input:focus-visible) {
     outline: 2px solid variables.$accent;
     outline-offset: 1px;
@@ -989,139 +638,50 @@
 
   &.isChecked {
     background: variables.$surfaceRaised;
-    box-shadow: var(--jr-shadow-button);
-    color: variables.$success;
-  }
-
-  &.isChecked.isErrorSegment {
-    color: variables.$error;
+    box-shadow: 0 0 0 1px variables.$borderColor;
+    color: variables.$highLightedColor;
   }
 }
 
-.bodyBlock,
-.previewBlock {
-  min-height: 0;
+.bodyHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.invalid {
+  color: variables.$error;
+  font-size: 11px;
+}
+
+.bodyActions {
+  display: inline-flex;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 11.5px;
 }
 
 .bodyEditor.bodyEditor {
   flex: 1 1 auto;
-  min-height: 220px;
+  min-height: 200px;
 }
 
-.validity {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: variables.$success;
-  font-size: 11px;
+// --- Disclaimer --------------------------------------------------------------
+// Muted body text, not help-text grey, so it gets read (see CLAUDE.md).
 
-  &::before {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentcolor;
-    content: '';
-  }
-
-  &.isInvalid {
-    color: variables.$error;
-  }
-}
-
-.previewMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.previewPill {
-  padding: 0 8px;
-  border: 1px solid variables.$borderColor;
-  border-radius: 999px;
-  color: variables.$mutedColor;
-  font-family: variables.$fontMono;
-  font-size: 10.5px;
-  line-height: 20px;
-
-  &.isErrorStatus {
-    border-color: color-mix(in srgb, var(--jr-red) 35%, transparent);
-    background: variables.$errorSoft;
-    color: variables.$error;
-  }
-}
-
-.previewBody {
-  flex: 1 1 auto;
-  min-height: 140px;
-  padding: 8px 6px;
-  overflow: auto;
-  border: 1px dashed variables.$borderStrongColor;
-  border-radius: 8px;
-  background: variables.$background;
-}
-
-.previewEmpty {
-  margin: 0;
-  padding: 10px;
-  color: variables.$dimColor;
-}
-
-// --- Disclaimer ------------------------------------------------------------
-
-// Body text, not help-text grey, so it gets read.
 .hint {
-  display: flex;
   flex: none;
-  align-items: flex-start;
-  gap: 10px;
   margin: 0;
-  padding: 9px 16px;
+  padding: 8px 16px;
   border-top: 1px solid variables.$borderColor;
-  background: variables.$surface;
   color: variables.$mutedColor;
   font-size: 11.5px;
-  line-height: 1.5;
+  line-height: 1.45;
 
   code {
     color: variables.$highLightedColor;
     font-family: variables.$fontMono;
-  }
-}
-
-.hintIcon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  margin-top: 1px;
-  border-radius: 50%;
-  background: variables.$accentSoft;
-  color: variables.$accentText;
-  font-size: 10px;
-  font-style: italic;
-  font-weight: 700;
-}
-
-@keyframes armed-breathe {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 2px variables.$amberGlow);
-  }
-
-  50% {
-    filter: drop-shadow(0 0 7px variables.$amberGlow);
-  }
-}
-
-@keyframes live-ping {
-  0% {
-    box-shadow: 0 0 0 0 variables.$amberGlow;
-  }
-
-  80%,
-  100% {
-    box-shadow: 0 0 0 7px transparent;
   }
 }
 
